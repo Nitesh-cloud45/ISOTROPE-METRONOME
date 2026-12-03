@@ -1,6 +1,8 @@
 import { CANVAS, INITIAL_GAME_STATE, PHYSICS, TARGET_FPS } from "./config.js";
 import { drawEnvironment } from "./environment.js";
+import { attachInput } from "./input.js";
 import { Metronome } from "./metronome.js";
+import { drawPauseOverlay } from "./ui.js";
 
 const canvas = document.getElementById("gameCanvas");
 
@@ -21,58 +23,67 @@ context.imageSmoothingQuality = "high";
 
 const gameState = { ...INITIAL_GAME_STATE };
 const metronome = new Metronome();
+const statusElement = document.getElementById("gameStatus");
+const statusTextElement = document.getElementById("gameStatusText");
 const frameInterval = 1 / TARGET_FPS;
 let previousFrameTime = null;
 let accumulatedTime = 0;
 let animationFrameId = null;
+let inputController = null;
 
 function render() {
   drawEnvironment(context, gameState.elapsedSeconds);
   metronome.draw(context);
-}
-
-function getCanvasPosition(event) {
-  const bounds = canvas.getBoundingClientRect();
-  return {
-    x: ((event.clientX - bounds.left) / bounds.width) * CANVAS.width,
-    y: ((event.clientY - bounds.top) / bounds.height) * CANVAS.height,
-  };
-}
-
-canvas.addEventListener("pointerdown", (event) => {
-  const position = getCanvasPosition(event);
-  if (metronome.beginWeightDrag(position.x, position.y)) {
-    event.preventDefault();
-    canvas.setPointerCapture(event.pointerId);
-    canvas.classList.add("is-dragging-weight");
+  if (gameState.isPaused) {
+    drawPauseOverlay(context);
   }
+
+  const selectionStatus = metronome.isSelected ? "selected" : "not selected";
+  const pauseStatus = gameState.isPaused ? "Experiment paused." : "Experiment active.";
+  canvas.setAttribute(
+    "aria-label",
+    `Cyclotron laboratory. Metronome rig ${selectionStatus}. Weight position ${metronome.weightPositionPercent.toFixed(0)} percent. Oscillation period ${metronome.periodSeconds.toFixed(2)} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute. ${pauseStatus}`,
+  );
+}
+
+function updateStatusIndicator() {
+  if (!statusElement || !statusTextElement) {
+    throw new Error("Unable to update the game status: status elements are missing.");
+  }
+
+  statusElement.classList.toggle("is-paused", gameState.isPaused);
+  statusTextElement.textContent = gameState.isPaused ? "EXPERIMENT PAUSED" : "EXPERIMENT ACTIVE";
+}
+
+function setPaused(isPaused) {
+  gameState.isPaused = isPaused;
+  accumulatedTime = 0;
+  updateStatusIndicator();
+  if (inputController) {
+    inputController.clearPressedKeys();
+  }
+}
+
+function togglePause() {
+  setPaused(!gameState.isPaused);
+}
+
+function restartExperiment() {
+  gameState.elapsedSeconds = 0;
+  metronome.reset();
+  setPaused(false);
+  render();
+}
+
+inputController = attachInput(canvas, metronome, {
+  isPaused: () => gameState.isPaused,
+  togglePause,
+  restart: restartExperiment,
 });
-
-canvas.addEventListener("pointermove", (event) => {
-  if (!metronome.isDraggingWeight) {
-    return;
-  }
-
-  const position = getCanvasPosition(event);
-  metronome.dragWeightTo(position.x, position.y);
-});
-
-function endWeightDrag(event) {
-  if (!metronome.isDraggingWeight) {
-    return;
-  }
-
-  metronome.endWeightDrag();
-  canvas.classList.remove("is-dragging-weight");
-  if (canvas.hasPointerCapture(event.pointerId)) {
-    canvas.releasePointerCapture(event.pointerId);
-  }
-}
-
-canvas.addEventListener("pointerup", endWeightDrag);
-canvas.addEventListener("pointercancel", endWeightDrag);
+updateStatusIndicator();
 
 function simulate(deltaSeconds) {
+  inputController.update(deltaSeconds);
   metronome.update(deltaSeconds);
 }
 
@@ -83,13 +94,17 @@ function gameLoop(timestampMilliseconds) {
       ? 0
       : Math.min(timestampSeconds - previousFrameTime, PHYSICS.maximumDeltaSeconds);
   previousFrameTime = timestampSeconds;
-  accumulatedTime += deltaSeconds;
 
-  if (accumulatedTime >= frameInterval) {
-    gameState.elapsedSeconds += accumulatedTime;
-    simulate(accumulatedTime);
-    accumulatedTime %= frameInterval;
+  if (gameState.isPaused) {
     render();
+  } else {
+    accumulatedTime += deltaSeconds;
+    if (accumulatedTime >= frameInterval) {
+      gameState.elapsedSeconds += accumulatedTime;
+      simulate(accumulatedTime);
+      accumulatedTime %= frameInterval;
+      render();
+    }
   }
 
   animationFrameId = window.requestAnimationFrame(gameLoop);

@@ -33,7 +33,7 @@ Then open `http://localhost:8000`.
 
 ## Controls
 
-The metronome weight can be dragged with a mouse or touch pointer. The broader puzzle controls and objectives are planned.
+The metronome weight can be dragged with a mouse or touch pointer. Click the rig to select or deselect it. While selected, use **A / Left Arrow** to move the weight toward the pivot and **D / Right Arrow** to move it away. Press **Space** or **Escape** to pause/resume, and **R** to restart the experiment. The broader puzzle objective is planned.
 
 ## Project structure
 

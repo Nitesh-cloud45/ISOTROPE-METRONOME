@@ -43,4 +43,5 @@ export const METRONOME = Object.freeze({
   initialWeightDistancePixels: 140,
   maximumAngleRadians: 0.38,
   weightRadiusPixels: 17,
+  keyboardMovePixelsPerSecond: 100,
 });

@@ -175,6 +175,15 @@ h1 span {
   font-weight: 400;
 }
 
+.phase-badge.is-paused .phase-dot {
+  background: #f0bf6b;
+  box-shadow: 0 0 10px rgba(240, 191, 107, 0.72);
+}
+
+.phase-badge.is-paused {
+  color: #e7c889;
+}
+
 .canvas-frame {
   position: relative;
   overflow: hidden;
@@ -207,8 +216,17 @@ h1 span {
   height: auto;
   aspect-ratio: 16 / 9;
   background: #070d18;
-  cursor: grab;
+  cursor: default;
   touch-action: none;
+}
+
+#gameCanvas:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 3px;
+}
+
+#gameCanvas.is-weight-hover {
+  cursor: grab;
 }
 
 #gameCanvas.is-dragging-weight {
