@@ -18,4 +18,11 @@ export function pointInRect(point, rect) {
 }
 
 export class HazardCollisionSystem {
+  constructor(hazardSystem) {
+    this.hazardSystem = hazardSystem;
+  }
+
+  pointCollides(point) {
+    return this.hazardSystem?.collidesWith(point) ?? false;
+  }
 }
