@@ -186,10 +186,14 @@ export class GameUI {
   levelBriefing(model) {
     const level =
       LEVELS.find((entry) => entry.id === model.currentLevelId) ?? LEVELS[0];
+    const levelInstruction =
+      level.id === 2
+        ? "Watch the live cadence readout: cyan means you are close, lime confirms synchronization, and amber means adjust again. A missed window is recoverable; tune the weight and retry. The decay trail and energy stream appear only in their marked chambers, with a warning before danger."
+        : "Adjust the pendulum to tune its cadence, then align the platforms to open the route.";
     return `<section class="screen-card briefing-card" role="dialog" aria-modal="true" aria-labelledby="briefing-title">
       <p class="screen-eyebrow">MISSION BRIEFING · SECTOR 0${level.id}</p>
       <h1 id="briefing-title">${level.name}</h1>
-      <p>${level.description} Adjust the pendulum to tune its cadence, then align the platforms to open the route.</p>
+      <p>${level.description} ${levelInstruction}</p>
       <div class="briefing-hint"><span class="key-hint">A / ←</span> WEIGHT IN <span class="key-hint">D / →</span> WEIGHT OUT <span class="key-hint">SPACE</span> PAUSE</div>
       <div class="screen-actions">
         ${button("begin-level", "START SECTOR 0" + level.id, { className: "game-button--warm" })}

@@ -7,27 +7,39 @@ export class HazardSystem {
   }
 
   setChamber(chamberId) {
+    const profiles = {
+      0: [],
+      1: ["decay-trails"],
+      2: ["decay-trails", "moving-clusters"],
+      3: ["decay-trails", "energy-streams"],
+      4: ["decay-trails", "moving-clusters", "energy-streams", "reactor-pulses"],
+    };
+    this.setConfiguration(profiles[chamberId] ?? profiles[1], chamberId);
+  }
+
+  setConfiguration(hazards = [], chamberId = 0) {
     this.chamberId = chamberId;
     this.elapsedSeconds = 0;
     this.trails = [];
     this.streams = [];
     this.pulses = [];
     this.clusters = [];
-    if (chamberId >= 1) this.trails = [
-      { x: 430, y: 650, radius: 14, speed: 82, direction: 1 },
-      { x: 760, y: 650, radius: 12, speed: 68, direction: -1 },
+    if (hazards.includes("decay-trails")) this.trails = [
+      { x: 480, y: 650, radius: 12, speed: 50, direction: 1 },
     ];
-    if (chamberId >= 2) this.clusters = [
-      { x: 300, y: 650, radius: 20, speed: 58 },
-      { x: 600, y: 650, radius: 17, speed: 72 },
+    if (hazards.includes("moving-clusters")) this.clusters = [
+      { x: 360, y: 650, radius: 16, speed: 42 },
     ];
-    if (chamberId >= 3) this.streams = [
+    if (hazards.includes("energy-streams")) this.streams = [
       { x: 505, y: 620, width: 22, height: 68, cycle: 7, offset: 0 },
-      { x: 870, y: 620, width: 22, height: 68, cycle: 8, offset: 2 },
     ];
-    if (chamberId >= 4) this.pulses = [
+    if (hazards.includes("reactor-pulses")) this.pulses = [
       { x: 640, y: 650, radius: 0, maxRadius: 105, cycle: 8 },
     ];
+  }
+
+  get hasHazards() {
+    return this.trails.length + this.streams.length + this.pulses.length + this.clusters.length > 0;
   }
 
   update(deltaSeconds) {
@@ -141,7 +153,9 @@ export class HazardSystem {
     context.font = "8px 'DM Mono', monospace";
     context.textAlign = "right";
     context.fillStyle = "#ffd9a0";
-    context.fillText(`HAZARD WARNING  ${this.getWarningSeconds().toFixed(1)}s`, 1240, 147);
+    if (this.hasHazards) {
+      context.fillText(`HAZARD WARNING  ${this.getWarningSeconds().toFixed(1)}s`, 1240, 147);
+    }
     context.restore();
   }
 }

@@ -46,6 +46,7 @@ export class PlatformManager {
     }
 
     this.tolerance = level.tolerance;
+    this.latchSync = level.latchSync === true;
     this.platforms = level.targetCadences.map((targetCadence, index) => ({
       id: index + 1,
       targetCadence,
@@ -54,6 +55,7 @@ export class PlatformManager {
       error: targetCadence,
       status: PLATFORM_STATUS.UNSYNCED,
       alignmentSeconds: 0,
+      latched: false,
     }));
   }
 
@@ -69,6 +71,11 @@ export class PlatformManager {
       platform.currentCadence = sourceCadence * platform.gearRatio;
       platform.error = Math.abs(platform.targetCadence - platform.currentCadence);
 
+      if (this.latchSync && platform.latched) {
+        platform.status = PLATFORM_STATUS.SYNCED;
+        return;
+      }
+
       if (platform.error > this.tolerance) {
         platform.status = PLATFORM_STATUS.UNSYNCED;
         platform.alignmentSeconds = 0;
@@ -80,6 +87,9 @@ export class PlatformManager {
         platform.alignmentSeconds >= SYNC_CONFIRMATION_SECONDS
           ? PLATFORM_STATUS.SYNCED
           : PLATFORM_STATUS.ALIGNING;
+      if (platform.status === PLATFORM_STATUS.SYNCED && this.latchSync) {
+        platform.latched = true;
+      }
     });
   }
 

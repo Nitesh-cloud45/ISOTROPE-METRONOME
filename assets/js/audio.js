@@ -106,7 +106,16 @@ export class AudioManager {
       return;
     }
 
-    const notes = kind === "confirm" ? [660, 880] : kind === "back" ? [440] : [520];
+    const notes =
+      kind === "confirm"
+        ? [660, 880]
+        : kind === "near"
+          ? [740]
+          : kind === "miss"
+            ? [310]
+            : kind === "back"
+              ? [440]
+              : [520];
     const startTime = audioContext.currentTime;
     notes.forEach((frequency, index) => {
       const oscillator = audioContext.createOscillator();

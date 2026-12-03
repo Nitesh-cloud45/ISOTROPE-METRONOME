@@ -102,7 +102,7 @@ function renderGameScene() {
   routeRunner.draw(context, gameSession.elapsedSeconds, platformManager.routeOpen);
   if (gameSession.currentLevelId === 2) {
     temperatureSystem.draw(context);
-    hazardSystem.draw(context);
+    if (hazardSystem.hasHazards) hazardSystem.draw(context);
   }
   metronome.draw(context);
   drawFinalReactorSequence(context, gameSession.elapsedSeconds);
@@ -261,13 +261,14 @@ function startLevel(levelId) {
   metronome.reset();
   if (levelId === 2) {
     platformManager.setLevel(level.chambers[0]);
+    hazardSystem.setConfiguration(level.chambers[0].hazards, level.chambers[0].id);
   } else {
     platformManager.setLevel(level);
+    hazardSystem.setConfiguration([]);
   }
   platformManager.update(0, metronome.cadencePerMinute);
   routeRunner.reset();
   temperatureSystem.reset();
-  hazardSystem.setChamber(1);
   audioManager.startMusic();
   audioManager.playEffect("confirm");
   transition(GAME_STATES.TUTORIAL);
@@ -282,7 +283,7 @@ function configureCurrentChamber() {
   const chamber = level.chambers[gameSession.chamberIndex];
   platformManager.setLevel(chamber);
   temperatureSystem.reset();
-  hazardSystem.setChamber(chamber.id);
+  hazardSystem.setConfiguration(chamber.hazards, chamber.id);
   routeRunner.reset();
 }
 
@@ -329,6 +330,7 @@ function completeLevel() {
       metronome.reset();
       configureCurrentChamber();
       platformManager.update(0, metronome.cadencePerMinute);
+      updateGameLabels();
       audioManager.playEffect("confirm");
       return;
     }
@@ -503,7 +505,18 @@ function simulate(deltaSeconds) {
       return;
     }
   }
+  const previousStatuses = platformManager.platforms.map((platform) => platform.status);
   platformManager.update(deltaSeconds, Math.max(1, sourceCadence));
+  platformManager.platforms.forEach((platform, index) => {
+    const previousStatus = previousStatuses[index];
+    if (platform.status === "ALIGNING" && previousStatus !== "ALIGNING") {
+      audioManager.playEffect("near");
+    } else if (platform.status === "SYNCED" && previousStatus !== "SYNCED") {
+      audioManager.playEffect("confirm");
+    } else if (platform.status === "UNSYNCED" && previousStatus !== "UNSYNCED") {
+      audioManager.playEffect("miss");
+    }
+  });
 }
 
 function advanceGame(deltaSeconds) {
