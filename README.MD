@@ -13,7 +13,8 @@
 - A draggable half-life metronome rig with a glowing slider weight and live period/cadence readouts.
 - A single delta-time-driven `requestAnimationFrame` loop and a dedicated environment renderer.
 - State-driven main menu, level selection and briefings, controls guide, pause menu, credits, and results screens.
-- Persistent audio preferences and a level-progress store for completion records, best times, and unlocks.
+- A dismissible first-run field guide, a safe traversable route, an exit, and a complete Level 1 victory flow.
+- Persistent audio preferences and level progress, including tutorial dismissal, completion records, best times, and unlocks.
 - Procedural ambient audio and UI effects, with independent volume controls and optional fullscreen.
 - Existing feature modules remain in `assets/js/` for incremental development.
 
@@ -41,7 +42,7 @@ Then open `http://localhost:8000`.
 
 ## Controls
 
-The metronome weight can be dragged with a mouse or touch pointer. Click the rig to select or deselect it. While selected, use **A / Left Arrow** to move the weight toward the pivot and **D / Right Arrow** to move it away. Press **Space** or **Escape** to pause/resume, and **R** to restart the experiment. Open **How to Play** from the main menu or pause screen for the in-game guide.
+Click the rig to select or deselect it, then drag the glowing weight with a mouse or touch pointer. Use **A / Left Arrow** to move it toward the pivot and increase cadence; **D / Right Arrow** moves it away and lowers cadence. Once every platform is synchronized and the route opens, hold **W / Up Arrow** to walk to the exit; **S / Down Arrow** walks back. Press **Space** or **Escape** to pause/resume, and **R** to restart the sector. A dismissible three-step field guide appears on the first Level 1 attempt. Open **How to Play** from the main menu or pause screen to review the controls.
 
 Audio levels and fullscreen are available in **Settings**. Level progress and audio preferences are stored locally in the browser. During development, append `?dev=1` to the URL to expose temporary access to locked sectors.
 
@@ -68,6 +69,7 @@ assets/
     particles.js
     physics.js
     platforms.js
+    route.js
     progress.js
     temperature.js
     ui.js
