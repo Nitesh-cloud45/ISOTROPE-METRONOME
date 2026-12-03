@@ -17,6 +17,8 @@ export class Metronome {
   constructor(options = {}) {
     this.pivotX = options.pivotX ?? METRONOME.pivotX;
     this.pivotY = options.pivotY ?? METRONOME.pivotY;
+    this.readoutX = options.readoutX ?? 952;
+    this.rigLabel = options.rigLabel ?? "RIG 01";
     this.armLengthPixels = options.armLengthPixels ?? METRONOME.armLengthPixels;
     this.minimumWeightDistancePixels =
       options.minimumWeightDistancePixels ?? METRONOME.minimumWeightDistancePixels;
@@ -398,7 +400,7 @@ export class Metronome {
   }
 
   drawReadout(context) {
-    const x = 952;
+    const x = this.readoutX;
     const y = 247;
     const width = 218;
     const height = 152;
@@ -417,7 +419,7 @@ export class Metronome {
     context.font = "9px 'DM Mono', monospace";
     context.fillStyle = "rgba(223, 231, 255, 0.94)";
     context.fillText(
-      this.isSelected ? "RIG 01 // SELECTED" : "RIG 01 // CLICK TO SELECT",
+      this.isSelected ? `${this.rigLabel} // SELECTED` : `${this.rigLabel} // CLICK TO SELECT`,
       x + 24,
       y + 23,
     );

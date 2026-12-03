@@ -46,11 +46,15 @@ export class PlatformManager {
     }
 
     this.tolerance = level.tolerance;
-    this.latchSync = level.latchSync === true;
+    this.sequential = level.sequential === true;
+    this.latchSync = level.latchSync === true || this.sequential;
+    this.sequenceOrder = level.sequenceOrder ?? level.targetCadences.map((_, index) => index);
+    this.sequenceIndex = 0;
     this.platforms = level.targetCadences.map((targetCadence, index) => ({
       id: index + 1,
       targetCadence,
       gearRatio: targetCadence / PLATFORM_DRIVE_REFERENCE_CADENCE,
+      rigIndex: level.rigAssignments?.[index] ?? 0,
       currentCadence: 0,
       error: targetCadence,
       status: PLATFORM_STATUS.UNSYNCED,
@@ -63,16 +67,31 @@ export class PlatformManager {
     if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) {
       throw new RangeError("Platform update delta must be a finite non-negative value.");
     }
-    if (!Number.isFinite(sourceCadence) || sourceCadence <= 0) {
+    const sourceCadences = Array.isArray(sourceCadence) ? sourceCadence : [sourceCadence];
+    if (
+      sourceCadences.length === 0 ||
+      sourceCadences.some((cadence) => !Number.isFinite(cadence) || cadence <= 0)
+    ) {
       throw new RangeError("Platform drive cadence must be finite and positive.");
     }
 
     this.platforms.forEach((platform) => {
-      platform.currentCadence = sourceCadence * platform.gearRatio;
+      const rigCadence = sourceCadences[platform.rigIndex];
+      if (!Number.isFinite(rigCadence)) {
+        throw new RangeError(`Platform ${platform.id} has no cadence source for Rig ${platform.rigIndex + 1}.`);
+      }
+      platform.currentCadence = rigCadence * platform.gearRatio;
       platform.error = Math.abs(platform.targetCadence - platform.currentCadence);
 
       if (this.latchSync && platform.latched) {
         platform.status = PLATFORM_STATUS.SYNCED;
+        return;
+      }
+      if (
+        this.sequential &&
+        platform.id !== this.sequenceOrder[this.sequenceIndex] + 1
+      ) {
+        platform.status = PLATFORM_STATUS.UNSYNCED;
         return;
       }
 
@@ -89,8 +108,16 @@ export class PlatformManager {
           : PLATFORM_STATUS.ALIGNING;
       if (platform.status === PLATFORM_STATUS.SYNCED && this.latchSync) {
         platform.latched = true;
+        if (this.sequential) this.sequenceIndex += 1;
       }
     });
+  }
+
+  get nextSequencePlatformId() {
+    if (!this.sequential || this.sequenceIndex >= this.sequenceOrder.length) {
+      return null;
+    }
+    return this.sequenceOrder[this.sequenceIndex] + 1;
   }
 
   get synchronizedCount() {

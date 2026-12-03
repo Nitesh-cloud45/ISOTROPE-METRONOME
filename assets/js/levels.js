@@ -57,10 +57,53 @@ export const LEVELS = Object.freeze([
       }),
     ]),
   }),
+  Object.freeze({
+    id: 3,
+    name: "Quantum Drift",
+    difficulty: "MEDIUM - HARD",
+    description: "Control coupled cadences as quantum platforms phase in and out of alignment.",
+    environment: "quantum",
+    stages: Object.freeze([
+      Object.freeze({
+        id: 1,
+        name: "Phase Initiation",
+        description: "Tune one platform and observe its cadence lock.",
+        targetCadences: Object.freeze([20.2]),
+        tolerance: 0.48,
+        latchSync: true,
+        hazards: Object.freeze([]),
+        rigAssignments: Object.freeze([0]),
+      }),
+      Object.freeze({
+        id: 2,
+        name: "Entangled Pair",
+        description: "Select Rig 02 with Tab, then synchronize the paired platforms in order.",
+        targetCadences: Object.freeze([18.8, 22.4]),
+        tolerance: 0.4,
+        sequential: true,
+        hazards: Object.freeze([]),
+        rigAssignments: Object.freeze([0, 1]),
+      }),
+      Object.freeze({
+        id: 3,
+        name: "Quantum Lattice",
+        description: "Tune both rigs to activate the three-platform sequence.",
+        targetCadences: Object.freeze([18.4, 20.8, 22.8]),
+        tolerance: 0.34,
+        sequential: true,
+        hazards: Object.freeze([]),
+        rigAssignments: Object.freeze([0, 1, 1]),
+      }),
+    ]),
+  }),
 ]);
 
 export function getLevel(levelId) {
   return LEVELS.find((level) => level.id === levelId) ?? null;
+}
+
+export function getLevelStages(level) {
+  return level?.chambers ?? level?.stages ?? [level];
 }
 
 export function createPuzzleConfiguration(chamber) {

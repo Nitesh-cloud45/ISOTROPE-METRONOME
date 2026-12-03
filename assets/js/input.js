@@ -12,6 +12,7 @@ const KEYBOARD_CODES = new Set([
   "Space",
   "KeyR",
   "Escape",
+  "Tab",
 ]);
 const EDITABLE_SELECTOR = "input, textarea, select, [contenteditable='true']";
 const controllersByCanvas = new WeakMap();
@@ -22,15 +23,21 @@ export function attachInput(canvas, metronome, actions) {
     return existingController;
   }
 
-  const controller = new InputController(canvas, metronome, actions);
+  const controller = new InputController(
+    canvas,
+    Array.isArray(metronome) ? metronome : [metronome],
+    actions,
+  );
   controllersByCanvas.set(canvas, controller);
   return controller;
 }
 
 class InputController {
-  constructor(canvas, metronome, actions) {
+  constructor(canvas, metronomes, actions) {
     this.canvas = canvas;
-    this.metronome = metronome;
+    this.metronomes = metronomes;
+    this.metronome = metronomes[0];
+    this.activeMetronomeIndex = 0;
     this.actions = actions;
     this.pressedKeys = new Set();
     this.dragPointerId = null;
@@ -66,6 +73,11 @@ class InputController {
     };
   }
 
+  get availableMetronomes() {
+    const count = this.actions.getRigCount?.() ?? this.metronomes.length;
+    return this.metronomes.slice(0, count);
+  }
+
   onKeyDown(event) {
     if (!KEYBOARD_CODES.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) {
       return;
@@ -77,6 +89,7 @@ class InputController {
     const isPauseKey = event.code === "Space";
     const isRestartKey = event.code === "KeyR";
     const isEscapeKey = event.code === "Escape";
+    const isRigSwitchKey = event.code === "Tab";
     const canEditGame = state === "PLAYING" || state === "PAUSED";
 
     if (
@@ -84,7 +97,8 @@ class InputController {
       (isRouteKey && state !== "PLAYING") ||
       (isPauseKey && !canEditGame) ||
       (isRestartKey && !canEditGame) ||
-      (!isMovementKey && !isRouteKey && !isPauseKey && !isRestartKey && !isEscapeKey)
+      (isRigSwitchKey && state !== "PLAYING") ||
+      (!isMovementKey && !isRouteKey && !isPauseKey && !isRestartKey && !isEscapeKey && !isRigSwitchKey)
     ) {
       return;
     }
@@ -113,6 +127,12 @@ class InputController {
       this.actions.resume();
     } else if (isEscapeKey) {
       this.actions.handleEscape();
+    } else if (isRigSwitchKey && this.availableMetronomes.length > 1) {
+      this.activeMetronomeIndex =
+        (this.activeMetronomeIndex + 1) % this.availableMetronomes.length;
+      this.availableMetronomes.forEach(
+        (rig, index) => (rig.isSelected = index === this.activeMetronomeIndex),
+      );
     } else if (event.code === "KeyR") {
       this.clearPressedKeys();
       this.actions.restartCurrentLevel();
@@ -136,10 +156,11 @@ class InputController {
       this.pressedKeys.has("KeyA") || this.pressedKeys.has("ArrowLeft");
     const moveAwayFromPivot =
       this.pressedKeys.has("KeyD") || this.pressedKeys.has("ArrowRight");
-    if (this.metronome.isSelected && moveTowardPivot !== moveAwayFromPivot) {
+    const activeMetronome = this.availableMetronomes[this.activeMetronomeIndex];
+    if (activeMetronome?.isSelected && moveTowardPivot !== moveAwayFromPivot) {
       const direction = moveTowardPivot ? -1 : 1;
-      this.metronome.setWeightDistance(
-        this.metronome.weightDistancePixels +
+      activeMetronome.setWeightDistance(
+        activeMetronome.weightDistancePixels +
           direction * METRONOME.keyboardMovePixelsPerSecond * deltaSeconds,
       );
     }
@@ -166,7 +187,17 @@ class InputController {
     const position = this.getCanvasPosition(event);
     this.canvas.focus({ preventScroll: true });
 
-    if (this.metronome.beginWeightDrag(position.x, position.y)) {
+    const rigs = this.availableMetronomes;
+    const weightRigIndex = rigs.findIndex((rig) =>
+      rig.isWeightHit(position.x, position.y),
+    );
+    if (weightRigIndex >= 0) {
+      this.activeMetronomeIndex = weightRigIndex;
+      rigs.forEach(
+        (rig, index) => (rig.isSelected = index === weightRigIndex),
+      );
+      const rig = rigs[weightRigIndex];
+      rig.beginWeightDrag(position.x, position.y);
       event.preventDefault();
       this.dragPointerId = event.pointerId;
       this.canvas.setPointerCapture(event.pointerId);
@@ -175,21 +206,33 @@ class InputController {
       return;
     }
 
-    this.metronome.isSelected = this.metronome.containsRigPoint(position.x, position.y);
-    if (this.metronome.isSelected) {
+    this.activeMetronomeIndex = rigs.findIndex((rig) =>
+      rig.containsRigPoint(position.x, position.y),
+    );
+    rigs.forEach(
+      (rig, index) => (rig.isSelected = index === this.activeMetronomeIndex),
+    );
+    if (this.activeMetronomeIndex >= 0) {
       event.preventDefault();
     }
   }
 
   onPointerMove(event) {
     const position = this.getCanvasPosition(event);
-    if (this.dragPointerId === event.pointerId && this.metronome.isDraggingWeight) {
-      this.metronome.dragWeightTo(position.x, position.y);
+    const draggingMetronome = this.metronomes.find((rig) => rig.isDraggingWeight);
+    if (this.dragPointerId === event.pointerId && draggingMetronome) {
+      draggingMetronome.dragWeightTo(position.x, position.y);
       return;
     }
 
-    this.metronome.isWeightHovered = this.metronome.isWeightHit(position.x, position.y);
-    this.canvas.classList.toggle("is-weight-hover", this.metronome.isWeightHovered);
+    const activeMetronome = this.availableMetronomes[this.activeMetronomeIndex];
+    if (activeMetronome) {
+      activeMetronome.isWeightHovered = activeMetronome.isWeightHit(position.x, position.y);
+    }
+    this.canvas.classList.toggle(
+      "is-weight-hover",
+      Boolean(activeMetronome?.isWeightHovered),
+    );
   }
 
   onPointerEnd(event) {
@@ -210,7 +253,7 @@ class InputController {
   }
 
   finishWeightDrag() {
-    this.metronome.endWeightDrag();
+    this.metronomes.forEach((rig) => rig.endWeightDrag());
     this.dragPointerId = null;
     this.canvas.classList.remove("is-dragging-weight");
   }
