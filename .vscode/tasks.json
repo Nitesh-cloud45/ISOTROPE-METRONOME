@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Serve Isotope Metronome",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-c",
+        "import socket\nfrom http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler\nprobe = socket.socket()\nalready_running = probe.connect_ex(('127.0.0.1', 8080)) == 0\nprobe.close()\nprint('ISOTOPE_SERVER_STARTING', flush=True)\nif already_running:\n    print('ISOTOPE_SERVER_READY', flush=True)\nelse:\n    server = ThreadingHTTPServer(('127.0.0.1', 8080), SimpleHTTPRequestHandler)\n    print('ISOTOPE_SERVER_READY', flush=True)\n    server.serve_forever()"
+      ],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "isotope-server",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^ISOTOPE_SERVER_STARTING$",
+          "endsPattern": "^(ISOTOPE_SERVER_READY|Serving HTTP on .* port 8080)"
+        }
+      }
+    }
+  ]
+}
