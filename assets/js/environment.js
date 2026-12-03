@@ -386,9 +386,15 @@ function drawDecorativeLabels(context) {
   context.fillText("CYCLOTRON CHAMBER  /  VIEW 01", CENTER_X, 37);
 }
 
-export function drawEnvironment(context, timeSeconds) {
+export function drawEnvironment(context, timeSeconds, chamberId = 1) {
   context.save();
   drawBackground(context);
+  if (chamberId > 1) {
+    context.globalAlpha = 0.35;
+    context.fillStyle = chamberId === 2 ? COLORS.magenta : chamberId === 3 ? COLORS.violet : COLORS.orange;
+    context.fillRect(0, 88, CANVAS.width, 7);
+    context.globalAlpha = 1;
+  }
   drawFloor(context);
   drawPerimeterMachinery(context);
   drawContainmentRings(context, timeSeconds);
