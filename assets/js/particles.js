@@ -26,7 +26,15 @@ export class HazardSystem {
     this.clusters = [];
     const hasDangerousTrail = hazards.includes("decay-trails");
     if (hasDangerousTrail || hazards.includes("decorative-trails")) this.trails = [
-      { x: 480, y: 650, radius: 12, speed: 50, direction: 1, dangerous: hasDangerousTrail },
+      {
+        x: 480,
+        y: 650,
+        radius: 12,
+        speed: 50,
+        direction: 1,
+        dangerous: hasDangerousTrail,
+        cycle: 10,
+      },
     ];
     if (hazards.includes("moving-clusters")) this.clusters = [
       { x: 360, y: 650, radius: 16, speed: 42 },
@@ -41,6 +49,15 @@ export class HazardSystem {
 
   get hasHazards() {
     return this.trails.length + this.streams.length + this.pulses.length + this.clusters.length > 0;
+  }
+
+  get hasDangerousHazards() {
+    return (
+      this.trails.some((trail) => trail.dangerous) ||
+      this.streams.length > 0 ||
+      this.pulses.length > 0 ||
+      this.clusters.length > 0
+    );
   }
 
   update(deltaSeconds) {
@@ -67,25 +84,50 @@ export class HazardSystem {
     return time > 0.45 && time < 0.82;
   }
 
+  isTrailDangerous(trail) {
+    const cycleTime = this.elapsedSeconds % trail.cycle;
+    return trail.dangerous && cycleTime >= trail.cycle * 0.45 && cycleTime < trail.cycle * 0.65;
+  }
+
   getWarningSeconds() {
-    const nextStream = this.streams.reduce((soonest, stream) => {
-      const cycleTime = (this.elapsedSeconds + stream.offset) % stream.cycle;
-      const secondsUntilActive = stream.cycle * 0.58 - cycleTime;
-      const nextActivation =
-        secondsUntilActive > 0
-          ? secondsUntilActive
-          : secondsUntilActive + stream.cycle;
-      return Math.min(soonest, nextActivation);
+    const activations = [
+      ...this.streams.map(({ cycle, offset }) => ({
+        cycle,
+        phase: (this.elapsedSeconds + offset) % cycle,
+        start: cycle * 0.58,
+      })),
+      ...this.trails
+        .filter((trail) => trail.dangerous)
+        .map(({ cycle }) => ({
+          cycle,
+          phase: this.elapsedSeconds % cycle,
+          start: cycle * 0.45,
+        })),
+      ...this.pulses.map(({ cycle }) => ({
+        cycle,
+        phase: this.elapsedSeconds % cycle,
+        start: cycle * 0.45,
+      })),
+    ];
+    if (activations.length === 0) {
+      return 1.5 - (this.elapsedSeconds % 1.5);
+    }
+
+    return activations.reduce((soonest, hazard) => {
+      const timeUntilActive =
+        hazard.phase < hazard.start
+          ? hazard.start - hazard.phase
+          : hazard.cycle - hazard.phase + hazard.start;
+      return Math.min(soonest, timeUntilActive);
     }, Number.POSITIVE_INFINITY);
-    return Number.isFinite(nextStream)
-      ? nextStream
-      : 1.5 - (this.elapsedSeconds % 1.5);
   }
 
   getHazardZones() {
     const zones = [];
     this.trails.forEach((trail) => {
-      if (trail.dangerous) zones.push({ ...trail, type: "decay-trail", active: true });
+      if (this.isTrailDangerous(trail)) {
+        zones.push({ ...trail, type: "decay-trail", active: true });
+      }
     });
     this.clusters.forEach((cluster) => zones.push({ ...cluster, type: "moving-cluster", active: true }));
     this.streams.forEach((stream) => {
@@ -93,7 +135,8 @@ export class HazardSystem {
         type: "energy-stream",
         x: stream.x,
         y: stream.y,
-        radius: stream.width / 2,
+        width: stream.width,
+        height: stream.height,
         active: true,
       });
     });
@@ -110,7 +153,18 @@ export class HazardSystem {
   }
 
   collidesWith(point) {
-    return this.getHazardZones().some((zone) => circlesIntersect(point, zone));
+    return this.getHazardZones().some((zone) => {
+      if (zone.type !== "energy-stream") {
+        return circlesIntersect(point, zone);
+      }
+
+      return (
+        point.x + point.radius >= zone.x - zone.width / 2 &&
+        point.x - point.radius <= zone.x + zone.width / 2 &&
+        point.y + point.radius >= zone.y - zone.height / 2 &&
+        point.y - point.radius <= zone.y + zone.height / 2
+      );
+    });
   }
 
   draw(context) {
@@ -126,12 +180,14 @@ export class HazardSystem {
     });
 
     this.trails.forEach((trail, index) => {
-      context.fillStyle = COLORS.magenta;
-      context.shadowColor = COLORS.magenta;
-      context.shadowBlur = 12;
+      const active = this.isTrailDangerous(trail);
+      const trailColor = active ? COLORS.magenta : trail.dangerous ? COLORS.orange : COLORS.magenta;
+      context.fillStyle = trailColor;
+      context.shadowColor = trailColor;
+      context.shadowBlur = active ? 12 : 5;
       for (let particle = 0; particle < 5; particle += 1) {
         const offset = particle * 18 * trail.direction;
-        context.globalAlpha = 0.45 + particle * 0.1;
+        context.globalAlpha = (active ? 0.45 : 0.2) + particle * 0.08;
         context.beginPath();
         context.arc(trail.x - offset, trail.y + Math.sin(this.elapsedSeconds * 3 + particle + index) * 9, trail.radius * (1 - particle * 0.12), 0, Math.PI * 2);
         context.fill();
@@ -166,9 +222,13 @@ export class HazardSystem {
     context.save();
     context.font = "8px 'DM Mono', monospace";
     context.textAlign = "right";
-    context.fillStyle = "#ffd9a0";
-    if (this.hasHazards) {
-      context.fillText(`HAZARD WARNING  ${this.getWarningSeconds().toFixed(1)}s`, 1240, 147);
+    const activeHazards = this.getHazardZones().length > 0;
+    context.fillStyle = activeHazards ? COLORS.magenta : "#ffd9a0";
+    if (this.hasDangerousHazards) {
+      const label = activeHazards
+        ? "HAZARD WINDOW ACTIVE"
+        : `CLEAR WINDOW · NEXT IN ${this.getWarningSeconds().toFixed(1)}s`;
+      context.fillText(label, 1240, 147);
     }
     context.restore();
   }

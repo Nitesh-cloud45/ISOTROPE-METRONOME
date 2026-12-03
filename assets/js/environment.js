@@ -472,6 +472,63 @@ function drawThermalReactor(context, timeSeconds) {
   context.restore();
 }
 
+function drawSingularity(context, timeSeconds) {
+  const colors = [COLORS.cyan, COLORS.violet, COLORS.magenta, COLORS.orange];
+  const pulse = 0.5 + (Math.sin(timeSeconds * 1.7) + 1) * 0.2;
+  context.save();
+  context.globalCompositeOperation = "lighter";
+  context.translate(CENTER_X, CENTER_Y);
+  for (let ring = 0; ring < 5; ring += 1) {
+    context.save();
+    context.rotate(timeSeconds * (ring % 2 === 0 ? 0.16 : -0.13) + ring * 0.52);
+    context.globalAlpha = 0.38 + pulse * 0.2;
+    context.strokeStyle = colors[ring % colors.length];
+    context.shadowColor = colors[ring % colors.length];
+    context.shadowBlur = 20;
+    context.lineWidth = ring === 2 ? 5 : 2;
+    context.beginPath();
+    context.ellipse(
+      0,
+      0,
+      96 + ring * 49,
+      35 + ring * 19,
+      ring * 0.12,
+      0,
+      Math.PI * 2,
+    );
+    context.stroke();
+    context.restore();
+  }
+  for (let particle = 0; particle < 16; particle += 1) {
+    const angle = timeSeconds * (0.25 + (particle % 4) * 0.08) + particle * 0.91;
+    const radius = 138 + (particle % 5) * 31;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius * 0.48;
+    context.globalAlpha = 0.48 + pulse * 0.35;
+    context.fillStyle = colors[particle % colors.length];
+    context.beginPath();
+    context.arc(x, y, particle % 4 === 0 ? 3.5 : 2, 0, Math.PI * 2);
+    context.fill();
+  }
+  const core = context.createRadialGradient(0, 0, 4, 0, 0, 72);
+  core.addColorStop(0, "rgba(244, 251, 255, 0.96)");
+  core.addColorStop(0.12, "rgba(167, 138, 255, 0.82)");
+  core.addColorStop(0.45, "rgba(255, 115, 200, 0.26)");
+  core.addColorStop(1, "rgba(93, 245, 255, 0)");
+  context.fillStyle = core;
+  context.beginPath();
+  context.arc(0, 0, 72, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.save();
+  context.font = "8px 'DM Mono', monospace";
+  context.textAlign = "center";
+  context.fillStyle = "rgba(236, 224, 255, 0.94)";
+  context.fillText("THE FINAL SINGULARITY // REACTOR CORE", CENTER_X, 37);
+  context.restore();
+}
+
 export function drawEnvironment(context, timeSeconds, chamberId = 1, levelId = 1) {
   context.save();
   drawBackground(context);
@@ -490,5 +547,6 @@ export function drawEnvironment(context, timeSeconds, chamberId = 1, levelId = 1
   drawDecorativeLabels(context);
   if (levelId === 3) drawQuantumField(context, timeSeconds);
   if (levelId === 4) drawThermalReactor(context, timeSeconds);
+  if (levelId === 5) drawSingularity(context, timeSeconds);
   context.restore();
 }

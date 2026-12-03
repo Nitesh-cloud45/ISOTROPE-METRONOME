@@ -2,7 +2,7 @@
 
 **Isotope Metronome** is a 2D HTML5 physics puzzle game set inside a futuristic cyclotron containment facility. Adjustable half-life metronome rigs will let players synchronize platform cadences while temperature shifts and radioactive particle trails add new challenges.
 
-> The four-level campaign is playable. Level 1 teaches cadence synchronization; Level 2 contains four progressive Decay Reactor chambers; Level 3 introduces paired metronome rigs and ordered quantum platforms; Level 4 adds thermal phase planning and a three-platform reactor finale.
+> The five-level campaign is playable. Level 1 teaches cadence synchronization; Level 2 contains four progressive Decay Reactor chambers; Level 3 introduces paired metronome rigs and ordered quantum platforms; Level 4 adds thermal phase planning; Level 5 combines the campaign mechanics in a multi-stage finale.
 
 ## Current foundation
 
@@ -14,7 +14,7 @@
 - A single delta-time-driven `requestAnimationFrame` loop and a dedicated environment renderer.
 - State-driven main menu, level selection and briefings, controls guide, pause menu, credits, and results screens.
 - A dismissible first-run field guide, a safe traversable route, an exit, and a complete Level 1 victory flow.
-- A four-level campaign with persistent unlocks, replayable completed sectors, a multi-rig Quantum Drift sequence, and the temperature-driven Thermal Collapse reactor.
+- A five-level campaign with persistent unlocks, replayable completed sectors, multi-rig quantum puzzles, temperature-driven thermal stages, and a multi-stage singularity finale.
 - Browser-persistent audio settings and tutorial dismissal; clearing Level 1 records its best time and unlocks Level 2.
 - Procedural ambient audio and UI effects, with independent volume controls and optional fullscreen.
 - Existing feature modules remain in `assets/js/` for incremental development.

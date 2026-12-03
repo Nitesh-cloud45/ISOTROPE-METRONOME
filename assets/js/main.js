@@ -103,25 +103,45 @@ function getRigCadences(stage = getCurrentStage()) {
 }
 
 function drawFinalReactorSequence(context, timeSeconds) {
-  if (
-    gameSession.currentLevelId !== 2 ||
-    gameSession.chamberIndex !== 3 ||
-    !platformManager.routeOpen
-  ) {
+  const stages = getLevelStages(getCurrentLevel());
+  const isReactorFinal =
+    gameSession.currentLevelId === 2 && gameSession.chamberIndex === 3;
+  const isSingularityFinal =
+    gameSession.currentLevelId === 5 &&
+    gameSession.chamberIndex === stages.length - 1;
+  if ((!isReactorFinal && !isSingularityFinal) || !platformManager.routeOpen) {
     return;
   }
   context.save();
   context.globalCompositeOperation = "lighter";
-  context.strokeStyle = "rgba(179,255,104,0.88)";
-  context.lineWidth = 3;
-  context.shadowColor = "#b3ff68";
-  context.shadowBlur = 24;
-  for (let ring = 0; ring < 4; ring += 1) {
+  const ringCount = isSingularityFinal ? 7 : 4;
+  const colors = isSingularityFinal
+    ? ["#5df5ff", "#a78aff", "#ff73c8", "#ffae46"]
+    : ["#b3ff68"];
+  for (let ring = 0; ring < ringCount; ring += 1) {
+    const color = colors[ring % colors.length];
     const progress = (timeSeconds * (0.35 + ring * 0.08) + ring * 0.18) % 1;
     context.globalAlpha = 1 - progress;
+    context.strokeStyle = color;
+    context.lineWidth = isSingularityFinal ? 2.5 : 3;
+    context.shadowColor = color;
+    context.shadowBlur = isSingularityFinal ? 28 : 24;
     context.beginPath();
-    context.arc(CANVAS.width / 2, 310, 85 + progress * 150, 0, Math.PI * 2);
+    context.arc(
+      CANVAS.width / 2,
+      310,
+      64 + progress * (isSingularityFinal ? 205 : 150),
+      0,
+      Math.PI * 2,
+    );
     context.stroke();
+  }
+  if (isSingularityFinal) {
+    context.globalAlpha = 0.92;
+    context.font = "bold 12px 'DM Mono', monospace";
+    context.textAlign = "center";
+    context.fillStyle = "#f2f6ff";
+    context.fillText("SINGULARITY STABILIZING", CANVAS.width / 2, 477);
   }
   context.restore();
 }
@@ -180,9 +200,16 @@ function renderGameScene() {
     : "";
   const pauseStatus =
     stateManager.state === GAME_STATES.PAUSED ? "Experiment paused." : "Experiment active.";
+  const temperatureReadout = stage.temperatureEnabled
+    ? `Core temperature phase ${temperatureSystem.phase.toLowerCase()}, ${temperatureSystem.nextPhaseSeconds.toFixed(1)} seconds until the next phase.`
+    : "";
+  const activeHazardCount = hazardSystem.getHazardZones().length;
+  const hazardReadout = hazardSystem.hasDangerousHazards
+    ? `Hazards ${activeHazardCount > 0 ? "active" : "in a clear window"}, next active window in ${hazardSystem.getWarningSeconds().toFixed(1)} seconds.`
+    : "";
   canvas.setAttribute(
     "aria-label",
-    `${level.name} laboratory. Selected rig ${selectedRig}. Weight position ${selectedRig === 2 ? secondaryMetronome.weightPositionPercent : metronome.weightPositionPercent}% . Oscillation period ${selectedRig === 2 ? secondaryMetronome.periodSeconds : metronome.periodSeconds} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute.${rigReadout} ${platformReadout}. ${routeStatus} ${pauseStatus}`,
+    `${level.name} laboratory. Selected rig ${selectedRig}. Weight position ${selectedRig === 2 ? secondaryMetronome.weightPositionPercent : metronome.weightPositionPercent}% . Oscillation period ${selectedRig === 2 ? secondaryMetronome.periodSeconds : metronome.periodSeconds} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute.${rigReadout} ${platformReadout}. ${temperatureReadout} ${hazardReadout} ${routeStatus} ${pauseStatus}`,
   );
 }
 

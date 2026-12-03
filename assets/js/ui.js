@@ -191,6 +191,8 @@ export class GameUI {
         ? "Watch the live cadence readout: cyan means you are close, lime confirms synchronization, and amber means adjust again. A missed window is recoverable; tune the weight and retry. The decay trail and energy stream appear only in their marked chambers, with a warning before danger."
         : level.id === 4
           ? "Read CORE TEMP before tuning: expansion raises each rig by 0.35 cycles per minute, contraction lowers it by 0.35, and STABLE returns it to baseline. The countdown gives you time to plan; confirmed platforms stay latched."
+        : level.id === 5
+          ? "This final sector combines previously taught mechanics. Switch rigs with Tab, follow each platform's displayed order, watch the temperature phase, and wait for visible hazard windows before crossing."
         : level.id >= 3
           ? "Select a rig with Tab or click it. Each platform names the rig that drives it; synchronize platforms in the displayed order. A latched platform stays secure while you tune the next rig."
         : "Adjust the pendulum to tune its cadence, then align the platforms to open the route.";
@@ -282,23 +284,37 @@ export class GameUI {
 
   levelComplete(model) {
     if (model.levelId === 5) {
+      const campaignLevels = LEVELS.map((level) => {
+        const completed = model.progress.completedLevels.includes(level.id);
+        const levelTime = formatTime(model.progress.bestTimes[level.id]);
+        return `<div class="campaign-level-row ${completed ? "is-complete" : ""}">
+          <span><b>0${level.id}</b> ${level.name}</span>
+          <span>${completed ? `COMPLETE · ${levelTime}` : "NOT CLEARED"}</span>
+        </div>`;
+      }).join("");
+      const replayButtons = LEVELS
+        .filter((level) => level.id <= model.progress.unlockedLevel)
+        .map((level) =>
+          button("start-level", `REPLAY 0${level.id}`, {
+            levelId: level.id,
+            className: level.id === 5 ? "game-button--warm" : "game-button--quiet",
+          }),
+        )
+        .join("");
       return `<section class="screen-card result-card campaign-result" role="dialog" aria-modal="true" aria-labelledby="complete-title">
         <p class="screen-eyebrow text-lime">ISOTOPE METRONOME</p><h1 id="complete-title">CAMPAIGN COMPLETE</h1>
-        <p>Containment is stable. The Decay Reactor exit has been secured.</p>
+        <p>All five sectors are stabilized. The cyclotron is secure and the final singularity is contained.</p>
+        <div class="campaign-level-list" aria-label="Campaign completion status">${campaignLevels}</div>
         <div class="result-stats">
-          <div><span>LEVEL 1</span><b>${model.progress.completedLevels.includes(1) ? "COMPLETE" : "COMPLETE"}</b></div>
-          <div><span>LEVEL 2</span><b>COMPLETE</b></div>
-          <div><span>TOTAL TIME</span><b>${formatTime(model.completionTime)}</b></div>
+          <div><span>FINAL SECTOR TIME</span><b>${formatTime(model.completionTime)}</b></div>
           <div><span>OVERALL SCORE</span><b>${model.progress.campaignScore}</b></div>
-          <div><span>TOTAL STARS</span><b>${model.progress.totalStars}</b></div>
-          <div><span>BEST SYNC</span><b>${Number(model.accuracy ?? 0).toFixed(1)}%</b></div>
+          <div><span>BEST SECTOR STARS</span><b>${model.progress.totalStars}</b></div>
+          <div><span>FINAL SECTOR SYNC</span><b>${Number(model.accuracy ?? 0).toFixed(1)}%</b></div>
         </div>
-        <div class="screen-actions">
-          ${button("start-level", "REPLAY LEVEL 1", { levelId: 1, className: "game-button--quiet" })}
-          ${button("start-level", "REPLAY LEVEL 2", { levelId: 2, className: "game-button--warm" })}
+        <div class="screen-actions campaign-replay">
+          ${replayButtons}
           ${button("main-menu", "MAIN MENU", { className: "game-button--quiet" })}
         </div>
-        <p class="settings-note">EXPERT CHALLENGE · LOCKED — COMING SOON</p>
       </section>`;
     }
     return `<section class="screen-card result-card" role="dialog" aria-modal="true" aria-labelledby="complete-title">
