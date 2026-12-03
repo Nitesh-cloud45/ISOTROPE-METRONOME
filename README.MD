@@ -2,7 +2,7 @@
 
 **Isotope Metronome** is a 2D HTML5 physics puzzle game set inside a futuristic cyclotron containment facility. Adjustable half-life metronome rigs will let players synchronize platform cadences while temperature shifts and radioactive particle trails add new challenges.
 
-> The project is in early gameplay development. The laboratory, pendulum rig, navigation, and settings are playable; cadence-synchronization puzzles and the guided campaign are being added in later phases.
+> The project is in early gameplay development. The laboratory, pendulum rig, navigation, settings, and core cadence-synchronization puzzle are playable; the guided campaign is being added in a later phase.
 
 ## Current foundation
 

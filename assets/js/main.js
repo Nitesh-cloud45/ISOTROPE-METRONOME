@@ -62,7 +62,9 @@ function renderGameScene() {
   metronome.draw(context);
   const platformCount = platformManager.platforms.length;
   const synchronizedCount = platformManager.synchronizedCount;
-  const routeStatus = platformManager.routeOpen ? "The exit route is active." : "The exit route is locked.";
+  const routeStatus = platformManager.routeOpen
+    ? "The exit route is active."
+    : "The exit route is locked.";
   const platformReadout = platformManager.platforms
     .map(
       (platform) =>
