@@ -1,16 +1,15 @@
 # Isotope Metronome
 
-**Isotope Metronome** is a 2D HTML5 physics puzzle game set inside a futuristic cyclotron containment facility. Adjustable half-life metronome rigs will let players synchronize platform cadences while temperature shifts and radioactive particle trails add new challenges.
+**Isotope Metronome** is a 2D HTML5 physics puzzle game set inside a futuristic cyclotron containment facility. Players will adjust half-life metronome rigs to synchronize platform cadences while temperature shifts and radioactive particle trails add new challenges.
 
-> The project is in its visual-foundation phase. The current build establishes the laboratory scene and rendering architecture; puzzle gameplay is planned for later development phases.
+> The project is in its initial foundation phase. Puzzle gameplay and controls are planned for later development phases.
 
-## Current foundation
+## Project foundation
 
 - Responsive HTML canvas with a fixed 16:9 gameplay coordinate space.
-- Animated cyclotron chamber with concentric containment rings and traveling energy pulses.
-- Industrial laboratory machinery, containment barriers, floor panels, ambient lighting, and subtle particle sparks.
-- A single delta-time-driven `requestAnimationFrame` loop and a dedicated environment renderer.
-- Existing feature modules remain in `assets/js/` for incremental development.
+- Centralized rendering dimensions, colors, physics constants, and initial game state.
+- A single delta-time-driven `requestAnimationFrame` loop.
+- Existing feature modules organized in `assets/js/` for incremental development.
 
 ## Technology
 
@@ -41,7 +40,6 @@ assets/
   sprites/
   js/
     config.js
-    environment.js
     main.js
     audio.js
     collision.js
@@ -58,4 +56,4 @@ assets/
 
 ## Development
 
-Open the project through a local HTTP server and check the browser console while making changes. The world is rendered at 1280 × 720 and scales proportionally with the responsive canvas element.
+Open the project through a local HTTP server and check the browser console while making changes. The gameplay coordinate space is 1280 × 720 and scales proportionally with the responsive canvas.

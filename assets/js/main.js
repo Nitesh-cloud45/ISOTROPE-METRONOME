@@ -1,5 +1,4 @@
-import { CANVAS, INITIAL_GAME_STATE, PHYSICS, TARGET_FPS } from "./config.js";
-import { drawEnvironment } from "./environment.js";
+import { CANVAS, COLORS, INITIAL_GAME_STATE, PHYSICS, TARGET_FPS } from "./config.js";
 
 const canvas = document.getElementById("gameCanvas");
 
@@ -24,8 +23,37 @@ let previousFrameTime = null;
 let accumulatedTime = 0;
 let animationFrameId = null;
 
-function render() {
-  drawEnvironment(context, gameState.elapsedSeconds);
+function renderBackground() {
+  context.fillStyle = COLORS.background;
+  context.fillRect(0, 0, CANVAS.width, CANVAS.height);
+
+  context.strokeStyle = COLORS.grid;
+  context.lineWidth = 1;
+  for (let x = 0; x <= CANVAS.width; x += 48) {
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x, CANVAS.height);
+    context.stroke();
+  }
+  for (let y = 0; y <= CANVAS.height; y += 48) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(CANVAS.width, y);
+    context.stroke();
+  }
+
+  const centerX = CANVAS.width / 2;
+  const centerY = CANVAS.height / 2;
+  [88, 132, 176].forEach((radius, index) => {
+    context.beginPath();
+    context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    context.strokeStyle = index === 1 ? "rgba(98, 229, 238, 0.42)" : "rgba(66, 139, 255, 0.24)";
+    context.lineWidth = index === 1 ? 2 : 1;
+    context.shadowColor = COLORS.cyan;
+    context.shadowBlur = index === 1 ? 14 : 5;
+    context.stroke();
+    context.shadowBlur = 0;
+  });
 }
 
 function gameLoop(timestampMilliseconds) {
@@ -40,7 +68,7 @@ function gameLoop(timestampMilliseconds) {
   if (accumulatedTime >= frameInterval) {
     gameState.elapsedSeconds += accumulatedTime;
     accumulatedTime %= frameInterval;
-    render();
+    renderBackground();
   }
 
   animationFrameId = window.requestAnimationFrame(gameLoop);
@@ -51,7 +79,7 @@ function startGameLoop() {
     return;
   }
 
-  render();
+  renderBackground();
   animationFrameId = window.requestAnimationFrame(gameLoop);
 }
 
