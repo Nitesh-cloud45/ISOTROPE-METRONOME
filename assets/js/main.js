@@ -9,6 +9,8 @@ import { ProgressStore } from "./progress.js";
 import { AudioManager } from "./audio.js";
 import { RouteRunner } from "./route.js";
 import { GameUI } from "./ui.js";
+import { TemperatureSystem } from "./temperature.js";
+import { HazardSystem } from "./particles.js";
 
 const canvas = document.getElementById("gameCanvas");
 const screenHost = document.getElementById("screenHost");
@@ -39,10 +41,15 @@ const gameSession = {
   tutorialStep: -1,
   completionTime: 0,
   accuracy: 100,
+  chamberIndex: 0,
+  completedChambers: [],
+  gameOverMessage: "",
 };
 const metronome = new Metronome();
 const platformManager = new PlatformManager(getLevel(gameSession.currentLevelId));
 const routeRunner = new RouteRunner();
+const temperatureSystem = new TemperatureSystem();
+const hazardSystem = new HazardSystem(1);
 const statusElement = document.getElementById("gameStatus");
 const statusTextElement = document.getElementById("gameStatusText");
 const titleElement = document.getElementById("levelTitle");
@@ -60,9 +67,18 @@ let inputController = null;
 let gameUI = null;
 
 function renderGameScene() {
-  drawEnvironment(context, gameSession.elapsedSeconds);
+  const level = getLevel(gameSession.currentLevelId);
+  const chamberId =
+    gameSession.currentLevelId === 2
+      ? (level.chambers[gameSession.chamberIndex]?.id ?? 1)
+      : 1;
+  drawEnvironment(context, gameSession.elapsedSeconds, chamberId);
   drawPlatforms(context, platformManager, gameSession.elapsedSeconds);
   routeRunner.draw(context, gameSession.elapsedSeconds, platformManager.routeOpen);
+  if (gameSession.currentLevelId === 2) {
+    temperatureSystem.draw(context);
+    hazardSystem.draw(context);
+  }
   metronome.draw(context);
   const platformCount = platformManager.platforms.length;
   const synchronizedCount = platformManager.synchronizedCount;
@@ -97,10 +113,21 @@ function renderGameScene() {
 function updateGameLabels() {
   const level = getLevel(gameSession.currentLevelId);
   if (titleElement && level) {
-    titleElement.textContent = level.name;
+    if (level.id === 2) {
+      const chamber = level.chambers[gameSession.chamberIndex];
+      titleElement.textContent = chamber ? `${chamber.name}` : level.name;
+    } else {
+      titleElement.textContent = level.name;
+    }
   }
   if (kickerElement && level) {
-    kickerElement.textContent = `SECTOR 0${level.id} · ${level.difficulty}`;
+    if (level.id === 2) {
+      const chamber = level.chambers[gameSession.chamberIndex];
+      kickerElement.textContent =
+        `SECTOR 02 · CHAMBER ${gameSession.chamberIndex + 1}/4 · ${chamber?.name.toUpperCase() ?? level.difficulty}`;
+    } else {
+      kickerElement.textContent = `SECTOR 0${level.id} · ${level.difficulty}`;
+    }
   }
   if (objectiveElement && level) {
     objectiveElement.textContent =
@@ -145,6 +172,9 @@ function renderState() {
     levelId: gameSession.currentLevelId,
     completionTime: gameSession.completionTime,
     accuracy: gameSession.accuracy,
+    chamberIndex: gameSession.chamberIndex,
+    completedChambers: gameSession.completedChambers,
+    message: gameSession.gameOverMessage,
     showGameBackdrop:
       stateManager.state === GAME_STATES.SETTINGS &&
       stateManager.previousState === GAME_STATES.PAUSED,
@@ -183,24 +213,46 @@ function startLevel(levelId) {
   gameSession.currentLevelId = levelId;
   gameSession.elapsedSeconds = 0;
   gameSession.tutorialMode = "briefing";
+  gameSession.chamberIndex = 0;
+  gameSession.completedChambers = [];
+  gameSession.gameOverMessage = "";
   const shouldShowTutorial =
     levelId === 1 &&
     !progressStore.progress.completedLevels.includes(1) &&
     !progressStore.progress.tutorialDismissed;
   gameSession.tutorialStep = shouldShowTutorial ? 0 : -1;
   metronome.reset();
-  platformManager.setLevel(level);
+  if (levelId === 2) {
+    platformManager.setLevel(level.chambers[0]);
+  } else {
+    platformManager.setLevel(level);
+  }
   platformManager.update(0, metronome.cadencePerMinute);
   routeRunner.reset();
+  temperatureSystem.reset();
+  hazardSystem.setChamber(1);
   audioManager.startMusic();
   audioManager.playEffect("confirm");
   transition(GAME_STATES.TUTORIAL);
 }
 
+function configureCurrentChamber() {
+  const level = getLevel(gameSession.currentLevelId);
+  if (gameSession.currentLevelId !== 2 || !level?.chambers) {
+    platformManager.setLevel(level);
+    return;
+  }
+  const chamber = level.chambers[gameSession.chamberIndex];
+  platformManager.setLevel(chamber);
+  temperatureSystem.reset();
+  hazardSystem.setChamber(chamber.id);
+  routeRunner.reset();
+}
+
 function restartLevel() {
   gameSession.elapsedSeconds = 0;
   metronome.reset();
-  platformManager.setLevel(getLevel(gameSession.currentLevelId));
+  configureCurrentChamber();
   platformManager.update(0, metronome.cadencePerMinute);
   routeRunner.reset();
   transition(GAME_STATES.PLAYING);
@@ -228,6 +280,23 @@ function completeLevel() {
     ) / platformManager.platforms.length;
   gameSession.completionTime = gameSession.elapsedSeconds;
   gameSession.accuracy = Math.max(0, (1 - averageRelativeError) * 100);
+
+  if (gameSession.currentLevelId === 2) {
+    const level = getLevel(2);
+    const completedId = level.chambers[gameSession.chamberIndex].id;
+    if (!gameSession.completedChambers.includes(completedId)) {
+      gameSession.completedChambers.push(completedId);
+    }
+    if (gameSession.chamberIndex < level.chambers.length - 1) {
+      gameSession.chamberIndex += 1;
+      metronome.reset();
+      configureCurrentChamber();
+      platformManager.update(0, metronome.cadencePerMinute);
+      audioManager.playEffect("confirm");
+      return;
+    }
+  }
+
   progressStore.completeLevel(
     gameSession.currentLevelId,
     gameSession.completionTime,
@@ -379,7 +448,19 @@ document.addEventListener("fullscreenchange", () => {
 function simulate(deltaSeconds) {
   inputController.update(deltaSeconds);
   metronome.update(deltaSeconds);
-  platformManager.update(deltaSeconds, metronome.cadencePerMinute);
+  let sourceCadence = metronome.cadencePerMinute;
+  if (gameSession.currentLevelId === 2) {
+    temperatureSystem.update(deltaSeconds);
+    sourceCadence += temperatureSystem.cadenceModifier;
+    hazardSystem.update(deltaSeconds);
+    if (routeRunner.isMoving && hazardSystem.collidesWith({ x: routeRunner.x, y: 650, radius: 10 })) {
+      gameSession.gameOverMessage =
+        "Radioactive hazard contact interrupted the containment run.";
+      transition(GAME_STATES.GAME_OVER);
+      return;
+    }
+  }
+  platformManager.update(deltaSeconds, Math.max(1, sourceCadence));
 }
 
 function advanceGame(deltaSeconds) {

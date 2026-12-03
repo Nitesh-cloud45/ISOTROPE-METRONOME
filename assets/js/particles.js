@@ -1,0 +1,147 @@
+import { COLORS } from "./config.js";
+import { circlesIntersect } from "./collision.js";
+
+export class HazardSystem {
+  constructor(chamberId = 1) {
+    this.setChamber(chamberId);
+  }
+
+  setChamber(chamberId) {
+    this.chamberId = chamberId;
+    this.elapsedSeconds = 0;
+    this.trails = [];
+    this.streams = [];
+    this.pulses = [];
+    this.clusters = [];
+    if (chamberId >= 1) this.trails = [
+      { x: 430, y: 650, radius: 14, speed: 82, direction: 1 },
+      { x: 760, y: 650, radius: 12, speed: 68, direction: -1 },
+    ];
+    if (chamberId >= 2) this.clusters = [
+      { x: 300, y: 650, radius: 20, speed: 58 },
+      { x: 600, y: 650, radius: 17, speed: 72 },
+    ];
+    if (chamberId >= 3) this.streams = [
+      { x: 505, y: 620, width: 22, height: 68, cycle: 7, offset: 0 },
+      { x: 870, y: 620, width: 22, height: 68, cycle: 8, offset: 2 },
+    ];
+    if (chamberId >= 4) this.pulses = [
+      { x: 640, y: 650, radius: 0, maxRadius: 105, cycle: 8 },
+    ];
+  }
+
+  update(deltaSeconds) {
+    this.elapsedSeconds += Math.max(0, deltaSeconds);
+    this.trails.forEach((trail) => {
+      trail.x += trail.speed * trail.direction * deltaSeconds;
+      if (trail.x > 1120) trail.x = 210;
+      if (trail.x < 210) trail.x = 1120;
+    });
+    this.clusters.forEach((cluster) => {
+      cluster.x += cluster.speed * deltaSeconds;
+      if (cluster.x > 1120) cluster.x = 210;
+    });
+  }
+
+  isStreamActive(stream) {
+    const time = (this.elapsedSeconds + stream.offset) % stream.cycle;
+    return time >= stream.cycle * 0.58;
+  }
+
+  isPulseDangerous(pulse) {
+    const time = (this.elapsedSeconds % pulse.cycle) / pulse.cycle;
+    pulse.radius = time > 0.45 ? pulse.maxRadius * ((time - 0.45) / 0.55) : 0;
+    return time > 0.45 && time < 0.82;
+  }
+
+  getWarningSeconds() {
+    return (1.5 - (this.elapsedSeconds % 1.5));
+  }
+
+  getHazardZones() {
+    const zones = [];
+    this.trails.forEach((trail) => zones.push({ ...trail, type: "decay-trail", active: true }));
+    this.clusters.forEach((cluster) => zones.push({ ...cluster, type: "moving-cluster", active: true }));
+    this.streams.forEach((stream) => {
+      if (this.isStreamActive(stream)) zones.push({
+        type: "energy-stream",
+        x: stream.x,
+        y: stream.y,
+        radius: stream.width / 2,
+        active: true,
+      });
+    });
+    this.pulses.forEach((pulse) => {
+      if (this.isPulseDangerous(pulse) && pulse.radius > 0) zones.push({
+        type: "reactor-pulse",
+        x: pulse.x,
+        y: pulse.y,
+        radius: pulse.radius,
+        active: true,
+      });
+    });
+    return zones;
+  }
+
+  collidesWith(point) {
+    return this.getHazardZones().some((zone) => circlesIntersect(point, zone));
+  }
+
+  draw(context) {
+    context.save();
+    context.globalCompositeOperation = "lighter";
+    this.streams.forEach((stream) => {
+      const active = this.isStreamActive(stream);
+      const warning = (this.elapsedSeconds + stream.offset) % stream.cycle > stream.cycle * 0.42;
+      context.fillStyle = active ? "rgba(255,115,200,0.72)" : warning ? "rgba(255,174,70,0.24)" : "rgba(93,245,255,0.08)";
+      context.shadowColor = active ? COLORS.magenta : COLORS.orange;
+      context.shadowBlur = active ? 18 : 6;
+      context.fillRect(stream.x - stream.width / 2, stream.y - stream.height / 2, stream.width, stream.height);
+    });
+
+    this.trails.forEach((trail, index) => {
+      context.fillStyle = COLORS.magenta;
+      context.shadowColor = COLORS.magenta;
+      context.shadowBlur = 12;
+      for (let particle = 0; particle < 5; particle += 1) {
+        const offset = particle * 18 * trail.direction;
+        context.globalAlpha = 0.45 + particle * 0.1;
+        context.beginPath();
+        context.arc(trail.x - offset, trail.y + Math.sin(this.elapsedSeconds * 3 + particle + index) * 9, trail.radius * (1 - particle * 0.12), 0, Math.PI * 2);
+        context.fill();
+      }
+    });
+
+    this.clusters.forEach((cluster, index) => {
+      for (let particle = 0; particle < 4; particle += 1) {
+        const angle = this.elapsedSeconds * (1 + index * 0.1) + particle * Math.PI / 2;
+        context.globalAlpha = 0.72;
+        context.fillStyle = COLORS.orange;
+        context.beginPath();
+        context.arc(cluster.x + Math.cos(angle) * 24, cluster.y + Math.sin(angle) * 12, 7, 0, Math.PI * 2);
+        context.fill();
+      }
+    });
+
+    this.pulses.forEach((pulse) => {
+      if (this.isPulseDangerous(pulse)) {
+        context.globalAlpha = 0.48;
+        context.strokeStyle = COLORS.violet;
+        context.lineWidth = 8;
+        context.shadowColor = COLORS.magenta;
+        context.shadowBlur = 18;
+        context.beginPath();
+        context.arc(pulse.x, pulse.y, pulse.radius, 0, Math.PI * 2);
+        context.stroke();
+      }
+    });
+    context.restore();
+
+    context.save();
+    context.font = "8px 'DM Mono', monospace";
+    context.textAlign = "right";
+    context.fillStyle = "#ffd9a0";
+    context.fillText(`HAZARD WARNING  ${this.getWarningSeconds().toFixed(1)}s`, 1240, 147);
+    context.restore();
+  }
+}
