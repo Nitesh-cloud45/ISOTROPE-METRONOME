@@ -189,6 +189,8 @@ export class GameUI {
     const levelInstruction =
       level.id === 2
         ? "Watch the live cadence readout: cyan means you are close, lime confirms synchronization, and amber means adjust again. A missed window is recoverable; tune the weight and retry. The decay trail and energy stream appear only in their marked chambers, with a warning before danger."
+        : level.id === 4
+          ? "Read CORE TEMP before tuning: expansion raises each rig by 0.35 cycles per minute, contraction lowers it by 0.35, and STABLE returns it to baseline. The countdown gives you time to plan; confirmed platforms stay latched."
         : level.id >= 3
           ? "Select a rig with Tab or click it. Each platform names the rig that drives it; synchronize platforms in the displayed order. A latched platform stays secure while you tune the next rig."
         : "Adjust the pendulum to tune its cadence, then align the platforms to open the route.";

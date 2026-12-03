@@ -318,6 +318,9 @@ function configureCurrentChamber() {
 
 function restartLevel() {
   gameSession.elapsedSeconds = 0;
+  gameSession.chamberIndex = 0;
+  gameSession.completedChambers = [];
+  gameSession.gameOverMessage = "";
   metronome.reset();
   secondaryMetronome.reset();
   configureCurrentChamber();

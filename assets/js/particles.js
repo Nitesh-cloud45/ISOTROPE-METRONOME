@@ -68,7 +68,18 @@ export class HazardSystem {
   }
 
   getWarningSeconds() {
-    return (1.5 - (this.elapsedSeconds % 1.5));
+    const nextStream = this.streams.reduce((soonest, stream) => {
+      const cycleTime = (this.elapsedSeconds + stream.offset) % stream.cycle;
+      const secondsUntilActive = stream.cycle * 0.58 - cycleTime;
+      const nextActivation =
+        secondsUntilActive > 0
+          ? secondsUntilActive
+          : secondsUntilActive + stream.cycle;
+      return Math.min(soonest, nextActivation);
+    }, Number.POSITIVE_INFINITY);
+    return Number.isFinite(nextStream)
+      ? nextStream
+      : 1.5 - (this.elapsedSeconds % 1.5);
   }
 
   getHazardZones() {

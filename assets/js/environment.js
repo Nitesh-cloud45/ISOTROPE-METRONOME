@@ -432,6 +432,46 @@ function drawQuantumField(context, timeSeconds) {
   context.restore();
 }
 
+function drawThermalReactor(context, timeSeconds) {
+  const pulse = 0.5 + (Math.sin(timeSeconds * 1.3) + 1) * 0.18;
+  const colors = ["#ffae46", "#ff73c8", "#ffd76f"];
+  context.save();
+  context.globalCompositeOperation = "lighter";
+  context.translate(CENTER_X, CENTER_Y);
+  for (let ring = 0; ring < 3; ring += 1) {
+    const radiusX = 162 + ring * 38;
+    const radiusY = 44 + ring * 16;
+    context.save();
+    context.rotate(timeSeconds * (ring % 2 === 0 ? 0.12 : -0.1) + ring * 0.7);
+    context.globalAlpha = 0.44 + pulse * 0.24;
+    context.strokeStyle = colors[ring];
+    context.shadowColor = colors[ring];
+    context.shadowBlur = 18;
+    context.lineWidth = ring === 1 ? 5 : 2;
+    context.beginPath();
+    context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+  for (let stream = 0; stream < 6; stream += 1) {
+    const x = -340 + stream * 136;
+    const wave = Math.sin(timeSeconds * 1.8 + stream * 0.9) * 18;
+    context.globalAlpha = 0.22 + pulse * 0.16;
+    context.fillStyle = colors[stream % colors.length];
+    context.shadowColor = context.fillStyle;
+    context.shadowBlur = 14;
+    context.fillRect(x + wave, -208, 3, 416);
+  }
+  context.restore();
+
+  context.save();
+  context.font = "8px 'DM Mono', monospace";
+  context.textAlign = "center";
+  context.fillStyle = "rgba(255, 222, 185, 0.9)";
+  context.fillText("THERMAL COLLAPSE // EXPANSION CYCLE", CENTER_X, 37);
+  context.restore();
+}
+
 export function drawEnvironment(context, timeSeconds, chamberId = 1, levelId = 1) {
   context.save();
   drawBackground(context);
@@ -449,5 +489,6 @@ export function drawEnvironment(context, timeSeconds, chamberId = 1, levelId = 1
   drawAtmosphere(context, timeSeconds);
   drawDecorativeLabels(context);
   if (levelId === 3) drawQuantumField(context, timeSeconds);
+  if (levelId === 4) drawThermalReactor(context, timeSeconds);
   context.restore();
 }
