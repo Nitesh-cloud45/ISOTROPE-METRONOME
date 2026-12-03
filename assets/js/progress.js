@@ -3,6 +3,7 @@ const DEFAULT_PROGRESS = Object.freeze({
   unlockedLevel: 1,
   completedLevels: [],
   bestTimes: {},
+  tutorialDismissed: false,
 });
 
 function createDefaultProgress() {
@@ -10,6 +11,7 @@ function createDefaultProgress() {
     unlockedLevel: DEFAULT_PROGRESS.unlockedLevel,
     completedLevels: [],
     bestTimes: {},
+    tutorialDismissed: DEFAULT_PROGRESS.tutorialDismissed,
   };
 }
 
@@ -33,6 +35,7 @@ export class ProgressStore {
           : [],
         bestTimes:
           parsed.bestTimes && typeof parsed.bestTimes === "object" ? parsed.bestTimes : {},
+        tutorialDismissed: parsed.tutorialDismissed === true,
       };
     } catch (error) {
       console.warn("Could not load saved level progress; starting with Level 1.", error);
@@ -52,6 +55,11 @@ export class ProgressStore {
     return levelId <= this.progress.unlockedLevel;
   }
 
+  dismissTutorial() {
+    this.progress.tutorialDismissed = true;
+    this.save();
+  }
+
   completeLevel(levelId, completionTimeSeconds) {
     if (!this.progress.completedLevels.includes(levelId)) {
       this.progress.completedLevels.push(levelId);
@@ -64,6 +72,7 @@ export class ProgressStore {
 
     if (levelId === 1) {
       this.progress.unlockedLevel = Math.max(this.progress.unlockedLevel, 2);
+      this.progress.tutorialDismissed = true;
     }
     this.save();
   }

@@ -7,6 +7,7 @@ import { getLevel } from "./levels.js";
 import { drawPlatforms, PlatformManager } from "./platforms.js";
 import { ProgressStore } from "./progress.js";
 import { AudioManager } from "./audio.js";
+import { RouteRunner } from "./route.js";
 import { GameUI } from "./ui.js";
 
 const canvas = document.getElementById("gameCanvas");
@@ -35,11 +36,13 @@ const gameSession = {
   ...INITIAL_GAME_STATE,
   currentLevelId: 1,
   tutorialMode: "briefing",
+  tutorialStep: -1,
   completionTime: 0,
   accuracy: 100,
 };
 const metronome = new Metronome();
 const platformManager = new PlatformManager(getLevel(gameSession.currentLevelId));
+const routeRunner = new RouteRunner();
 const statusElement = document.getElementById("gameStatus");
 const statusTextElement = document.getElementById("gameStatusText");
 const titleElement = document.getElementById("levelTitle");
@@ -59,6 +62,7 @@ let gameUI = null;
 function renderGameScene() {
   drawEnvironment(context, gameSession.elapsedSeconds);
   drawPlatforms(context, platformManager, gameSession.elapsedSeconds);
+  routeRunner.draw(context, gameSession.elapsedSeconds, platformManager.routeOpen);
   metronome.draw(context);
   const platformCount = platformManager.platforms.length;
   const synchronizedCount = platformManager.synchronizedCount;
@@ -137,6 +141,8 @@ function renderState() {
     settings: audioManager.settings,
     fullscreen: Boolean(document.fullscreenElement),
     tutorialMode: gameSession.tutorialMode,
+    tutorialStep: gameSession.tutorialStep,
+    levelId: gameSession.currentLevelId,
     completionTime: gameSession.completionTime,
     accuracy: gameSession.accuracy,
     showGameBackdrop:
@@ -177,9 +183,12 @@ function startLevel(levelId) {
   gameSession.currentLevelId = levelId;
   gameSession.elapsedSeconds = 0;
   gameSession.tutorialMode = "briefing";
+  gameSession.tutorialStep =
+    levelId === 1 && !progressStore.progress.tutorialDismissed ? 0 : -1;
   metronome.reset();
   platformManager.setLevel(level);
   platformManager.update(0, metronome.cadencePerMinute);
+  routeRunner.reset();
   audioManager.startMusic();
   audioManager.playEffect("confirm");
   transition(GAME_STATES.TUTORIAL);
@@ -190,7 +199,38 @@ function restartLevel() {
   metronome.reset();
   platformManager.setLevel(getLevel(gameSession.currentLevelId));
   platformManager.update(0, metronome.cadencePerMinute);
+  routeRunner.reset();
   transition(GAME_STATES.PLAYING);
+}
+
+function dismissTutorial() {
+  gameSession.tutorialStep = -1;
+  progressStore.dismissTutorial();
+  renderState();
+}
+
+function completeLevel() {
+  if (
+    stateManager.state !== GAME_STATES.PLAYING ||
+    !platformManager.routeOpen ||
+    !routeRunner.reachedExit
+  ) {
+    return;
+  }
+
+  const averageRelativeError =
+    platformManager.platforms.reduce(
+      (total, platform) => total + platform.error / platform.targetCadence,
+      0,
+    ) / platformManager.platforms.length;
+  gameSession.completionTime = gameSession.elapsedSeconds;
+  gameSession.accuracy = Math.max(0, (1 - averageRelativeError) * 100);
+  progressStore.completeLevel(
+    gameSession.currentLevelId,
+    gameSession.completionTime,
+  );
+  audioManager.playEffect("confirm");
+  transition(GAME_STATES.LEVEL_COMPLETE);
 }
 
 function handleEscape() {
@@ -237,6 +277,17 @@ function handleUiAction(action, data = {}) {
     case "begin-level":
       gameSession.elapsedSeconds = 0;
       transition(GAME_STATES.PLAYING);
+      break;
+    case "tutorial-next":
+      if (gameSession.tutorialStep >= 2) {
+        dismissTutorial();
+      } else {
+        gameSession.tutorialStep += 1;
+        renderState();
+      }
+      break;
+    case "tutorial-dismiss":
+      dismissTutorial();
       break;
     case "settings":
       transition(GAME_STATES.SETTINGS);
@@ -313,6 +364,8 @@ inputController = attachInput(canvas, metronome, {
   resume: () => transition(GAME_STATES.PLAYING),
   restartCurrentLevel: restartLevel,
   handleEscape,
+  moveRoute: (deltaSeconds, direction) =>
+    routeRunner.update(deltaSeconds, direction, platformManager.routeOpen),
 });
 document.addEventListener("fullscreenchange", () => {
   if (stateManager.state === GAME_STATES.SETTINGS) {
@@ -329,6 +382,7 @@ function simulate(deltaSeconds) {
 function advanceGame(deltaSeconds) {
   gameSession.elapsedSeconds += deltaSeconds;
   simulate(deltaSeconds);
+  completeLevel();
 }
 
 function gameLoop(timestampMilliseconds) {

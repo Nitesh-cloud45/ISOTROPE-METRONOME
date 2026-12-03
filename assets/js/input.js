@@ -5,6 +5,10 @@ const KEYBOARD_CODES = new Set([
   "ArrowLeft",
   "KeyD",
   "ArrowRight",
+  "KeyW",
+  "ArrowUp",
+  "KeyS",
+  "ArrowDown",
   "Space",
   "KeyR",
   "Escape",
@@ -69,6 +73,7 @@ class InputController {
 
     const state = this.actions.getState();
     const isMovementKey = ["KeyA", "ArrowLeft", "KeyD", "ArrowRight"].includes(event.code);
+    const isRouteKey = ["KeyW", "ArrowUp", "KeyS", "ArrowDown"].includes(event.code);
     const isPauseKey = event.code === "Space";
     const isRestartKey = event.code === "KeyR";
     const isEscapeKey = event.code === "Escape";
@@ -76,9 +81,10 @@ class InputController {
 
     if (
       (isMovementKey && state !== "PLAYING") ||
+      (isRouteKey && state !== "PLAYING") ||
       (isPauseKey && !canEditGame) ||
       (isRestartKey && !canEditGame) ||
-      (!isMovementKey && !isPauseKey && !isRestartKey && !isEscapeKey)
+      (!isMovementKey && !isRouteKey && !isPauseKey && !isRestartKey && !isEscapeKey)
     ) {
       return;
     }
@@ -120,7 +126,6 @@ class InputController {
   update(deltaSeconds) {
     if (
       this.actions.getState() !== "PLAYING" ||
-      !this.metronome.isSelected ||
       !Number.isFinite(deltaSeconds) ||
       deltaSeconds <= 0
     ) {
@@ -131,16 +136,23 @@ class InputController {
       this.pressedKeys.has("KeyA") || this.pressedKeys.has("ArrowLeft");
     const moveAwayFromPivot =
       this.pressedKeys.has("KeyD") || this.pressedKeys.has("ArrowRight");
-
-    if (moveTowardPivot === moveAwayFromPivot) {
-      return;
+    if (this.metronome.isSelected && moveTowardPivot !== moveAwayFromPivot) {
+      const direction = moveTowardPivot ? -1 : 1;
+      this.metronome.setWeightDistance(
+        this.metronome.weightDistancePixels +
+          direction * METRONOME.keyboardMovePixelsPerSecond * deltaSeconds,
+      );
     }
 
-    const direction = moveTowardPivot ? -1 : 1;
-    this.metronome.setWeightDistance(
-      this.metronome.weightDistancePixels +
-        direction * METRONOME.keyboardMovePixelsPerSecond * deltaSeconds,
-    );
+    const moveTowardExit =
+      this.pressedKeys.has("KeyW") || this.pressedKeys.has("ArrowUp");
+    const moveAwayFromExit =
+      this.pressedKeys.has("KeyS") || this.pressedKeys.has("ArrowDown");
+    if (this.actions.moveRoute) {
+      const direction =
+        moveTowardExit === moveAwayFromExit ? 0 : moveTowardExit ? 1 : -1;
+      this.actions.moveRoute(deltaSeconds, direction);
+    }
   }
 
   onPointerDown(event) {

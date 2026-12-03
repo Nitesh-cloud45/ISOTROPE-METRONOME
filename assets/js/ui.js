@@ -1,6 +1,24 @@
 import { GAME_STATES } from "./gameState.js";
 import { LEVELS } from "./levels.js";
 
+const TUTORIAL_STEPS = Object.freeze([
+  Object.freeze({
+    title: "Tune the metronome",
+    description:
+      "Click the rig to select it. Hold A / ← to shorten the pendulum and raise its cadence; D / → lengthens it. You can also drag the glowing weight.",
+  }),
+  Object.freeze({
+    title: "Synchronize every platform",
+    description:
+      "Match each current cadence to its target. Amber is out of range, cyan is aligning, and lime confirms a stable match. One unsynced platform keeps the route closed.",
+  }),
+  Object.freeze({
+    title: "Take the safe route",
+    description:
+      "When every platform is green, hold W / ↑ to walk the courier to the exit. S / ↓ walks back. Space or Escape pauses; R restarts the sector.",
+  }),
+]);
+
 function formatTime(seconds) {
   if (!Number.isFinite(seconds)) {
     return "--:--";
@@ -42,8 +60,14 @@ export class GameUI {
       state === GAME_STATES.PAUSED ||
       (state === GAME_STATES.SETTINGS && model.showGameBackdrop === true);
     this.gameInterface.hidden = !showGameBackdrop;
-    this.screenHost.hidden = state === GAME_STATES.PLAYING;
+    const showTutorialCoach =
+      state === GAME_STATES.PLAYING &&
+      Number.isInteger(model.tutorialStep) &&
+      model.tutorialStep >= 0 &&
+      model.tutorialStep < TUTORIAL_STEPS.length;
+    this.screenHost.hidden = state === GAME_STATES.PLAYING && !showTutorialCoach;
     this.screenHost.dataset.state = state.toLowerCase().replaceAll("_", "-");
+    this.screenHost.classList.toggle("is-tutorial-coach", showTutorialCoach);
     this.screenHost.classList.toggle(
       "is-modal",
       state === GAME_STATES.PAUSED ||
@@ -88,7 +112,7 @@ export class GameUI {
       case GAME_STATES.GAME_OVER:
         return this.gameOver(model);
       case GAME_STATES.PLAYING:
-        return "";
+        return this.tutorialCoach(model);
       default:
         return `<section class="screen-card"><h1>Something went wrong</h1><p>Unknown game screen.</p></section>`;
     }
@@ -176,8 +200,27 @@ export class GameUI {
         <article class="info-card"><span class="key-hint">SPACE</span><h2>Pause / resume</h2><p>Freeze the experiment while you consider the next adjustment.</p></article>
         <article class="info-card"><span class="key-hint">R</span><h2>Restart</h2><p>Reset the active sector and its metronome to their starting state.</p></article>
         <article class="info-card"><span class="key-hint">ESC</span><h2>Back / pause</h2><p>Open the pause menu during a sector, or return to the previous screen.</p></article>
+        <article class="info-card"><span class="key-hint">W / ↑</span><h2>Walk the route</h2><p>After the exit opens, move the courier forward. Use S / ↓ to walk back.</p></article>
       </div>
       <div class="screen-actions">${button("back", "← BACK", { className: "game-button--quiet" })}${button("play", "START EXPERIMENT", { className: "game-button--warm" })}</div>
+    </section>`;
+  }
+
+  tutorialCoach(model) {
+    const step = TUTORIAL_STEPS[model.tutorialStep];
+    if (!step) {
+      return "";
+    }
+
+    const isLastStep = model.tutorialStep === TUTORIAL_STEPS.length - 1;
+    return `<section class="tutorial-coach" aria-labelledby="tutorial-title">
+      <div class="tutorial-progress">FIELD GUIDE · ${model.tutorialStep + 1} / ${TUTORIAL_STEPS.length}</div>
+      <h2 id="tutorial-title">${step.title}</h2>
+      <p>${step.description}</p>
+      <div class="tutorial-actions">
+        ${button("tutorial-dismiss", "SKIP TUTORIAL", { className: "game-button--quiet" })}
+        ${button("tutorial-next", isLastStep ? "GOT IT" : "NEXT TIP →", { className: "game-button--warm" })}
+      </div>
     </section>`;
   }
 
