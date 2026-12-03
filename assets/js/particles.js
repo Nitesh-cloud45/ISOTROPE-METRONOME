@@ -24,8 +24,9 @@ export class HazardSystem {
     this.streams = [];
     this.pulses = [];
     this.clusters = [];
-    if (hazards.includes("decay-trails")) this.trails = [
-      { x: 480, y: 650, radius: 12, speed: 50, direction: 1 },
+    const hasDangerousTrail = hazards.includes("decay-trails");
+    if (hasDangerousTrail || hazards.includes("decorative-trails")) this.trails = [
+      { x: 480, y: 650, radius: 12, speed: 50, direction: 1, dangerous: hasDangerousTrail },
     ];
     if (hazards.includes("moving-clusters")) this.clusters = [
       { x: 360, y: 650, radius: 16, speed: 42 },
@@ -72,7 +73,9 @@ export class HazardSystem {
 
   getHazardZones() {
     const zones = [];
-    this.trails.forEach((trail) => zones.push({ ...trail, type: "decay-trail", active: true }));
+    this.trails.forEach((trail) => {
+      if (trail.dangerous) zones.push({ ...trail, type: "decay-trail", active: true });
+    });
     this.clusters.forEach((cluster) => zones.push({ ...cluster, type: "moving-cluster", active: true }));
     this.streams.forEach((stream) => {
       if (this.isStreamActive(stream)) zones.push({

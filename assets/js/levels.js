@@ -33,7 +33,7 @@ export const LEVELS = Object.freeze([
         tolerance: 0.4,
         temperatureEnabled: true,
         latchSync: true,
-        hazards: Object.freeze(["decay-trails"]),
+        hazards: Object.freeze(["decorative-trails"]),
       }),
       Object.freeze({
         id: 3,
