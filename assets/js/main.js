@@ -407,6 +407,16 @@ function completeLevel() {
   );
   audioManager.playEffect("confirm");
   transition(GAME_STATES.LEVEL_COMPLETE);
+  if (gameSession.currentLevelId === 5) {
+    window.setTimeout(() => {
+      if (
+        stateManager.state === GAME_STATES.LEVEL_COMPLETE &&
+        gameSession.currentLevelId === 5
+      ) {
+        transition(GAME_STATES.MAIN_MENU);
+      }
+    }, 5000);
+  }
 }
 
 function handleEscape() {
