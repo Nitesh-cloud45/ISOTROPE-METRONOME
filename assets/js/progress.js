@@ -4,6 +4,10 @@ const DEFAULT_PROGRESS = Object.freeze({
   completedLevels: [],
   bestTimes: {},
   tutorialDismissed: false,
+  campaignScore: 0,
+  totalStars: 0,
+  bestAccuracy: 0,
+  chamberProgress: {},
 });
 
 function createDefaultProgress() {
@@ -12,6 +16,10 @@ function createDefaultProgress() {
     completedLevels: [],
     bestTimes: {},
     tutorialDismissed: DEFAULT_PROGRESS.tutorialDismissed,
+    campaignScore: 0,
+    totalStars: 0,
+    bestAccuracy: 0,
+    chamberProgress: {},
   };
 }
 
@@ -36,6 +44,13 @@ export class ProgressStore {
         bestTimes:
           parsed.bestTimes && typeof parsed.bestTimes === "object" ? parsed.bestTimes : {},
         tutorialDismissed: parsed.tutorialDismissed === true,
+        campaignScore: Number.isFinite(parsed.campaignScore) ? parsed.campaignScore : 0,
+        totalStars: Number.isInteger(parsed.totalStars) ? parsed.totalStars : 0,
+        bestAccuracy: Number.isFinite(parsed.bestAccuracy) ? parsed.bestAccuracy : 0,
+        chamberProgress:
+          parsed.chamberProgress && typeof parsed.chamberProgress === "object"
+            ? parsed.chamberProgress
+            : {},
       };
     } catch (error) {
       console.warn("Could not load saved level progress; starting with Level 1.", error);
@@ -60,7 +75,7 @@ export class ProgressStore {
     this.save();
   }
 
-  completeLevel(levelId, completionTimeSeconds) {
+  completeLevel(levelId, completionTimeSeconds, accuracy = 100) {
     if (!this.progress.completedLevels.includes(levelId)) {
       this.progress.completedLevels.push(levelId);
     }
@@ -74,6 +89,18 @@ export class ProgressStore {
       this.progress.unlockedLevel = Math.max(this.progress.unlockedLevel, 2);
       this.progress.tutorialDismissed = true;
     }
+    const safeAccuracy = Math.max(0, Math.min(100, accuracy));
+    this.progress.bestAccuracy = Math.max(this.progress.bestAccuracy, safeAccuracy);
+    const stars = calculateStars(safeAccuracy, completionTimeSeconds, levelId);
+    this.progress.totalStars = Math.max(this.progress.totalStars, stars);
+    this.progress.campaignScore += Math.round(safeAccuracy * 10 + 300 - Math.min(completionTimeSeconds, 300));
     this.save();
   }
+}
+
+export function calculateStars(accuracy, completionTimeSeconds, levelId = 1) {
+  const timeLimit = levelId === 1 ? 180 : 420;
+  if (accuracy >= 92 && completionTimeSeconds <= timeLimit) return 3;
+  if (accuracy >= 78) return 2;
+  return 1;
 }

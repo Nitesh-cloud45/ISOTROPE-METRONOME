@@ -58,3 +58,15 @@ export const LEVELS = Object.freeze([
 export function getLevel(levelId) {
   return LEVELS.find((level) => level.id === levelId) ?? null;
 }
+
+export function createPuzzleConfiguration(chamber) {
+  return Object.freeze({
+    targetCadences: [...(chamber.targetCadences ?? [])],
+    currentCadence: 0,
+    tolerance: chamber.tolerance,
+    requiredPlatforms: chamber.targetCadences?.length ?? 0,
+    temperatureModifiers: chamber.temperatureEnabled ? ["expansion", "contraction"] : [],
+    hazards: [...(chamber.hazards ?? [])],
+    completionConditions: Object.freeze(["all-platforms-synchronized", "exit-reached"]),
+  });
+}

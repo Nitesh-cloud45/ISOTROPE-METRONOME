@@ -273,6 +273,26 @@ export class GameUI {
   }
 
   levelComplete(model) {
+    if (model.levelId === 2) {
+      return `<section class="screen-card result-card campaign-result" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+        <p class="screen-eyebrow text-lime">ISOTOPE METRONOME</p><h1 id="complete-title">CAMPAIGN COMPLETE</h1>
+        <p>Containment is stable. The Decay Reactor exit has been secured.</p>
+        <div class="result-stats">
+          <div><span>LEVEL 1</span><b>${model.progress.completedLevels.includes(1) ? "COMPLETE" : "COMPLETE"}</b></div>
+          <div><span>LEVEL 2</span><b>COMPLETE</b></div>
+          <div><span>TOTAL TIME</span><b>${formatTime(model.completionTime)}</b></div>
+          <div><span>OVERALL SCORE</span><b>${model.progress.campaignScore}</b></div>
+          <div><span>TOTAL STARS</span><b>${model.progress.totalStars}</b></div>
+          <div><span>BEST SYNC</span><b>${Number(model.accuracy ?? 0).toFixed(1)}%</b></div>
+        </div>
+        <div class="screen-actions">
+          ${button("start-level", "REPLAY LEVEL 1", { levelId: 1, className: "game-button--quiet" })}
+          ${button("start-level", "REPLAY LEVEL 2", { levelId: 2, className: "game-button--warm" })}
+          ${button("main-menu", "MAIN MENU", { className: "game-button--quiet" })}
+        </div>
+        <p class="settings-note">EXPERT CHALLENGE · LOCKED — COMING SOON</p>
+      </section>`;
+    }
     return `<section class="screen-card result-card" role="dialog" aria-modal="true" aria-labelledby="complete-title">
       <p class="screen-eyebrow text-lime">CONTAINMENT ROUTE STABLE</p><h1 id="complete-title">LEVEL COMPLETE!</h1>
       <p>Sector 0${model.levelId} is synchronized.</p>

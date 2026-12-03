@@ -5,7 +5,7 @@ import { Metronome } from "./metronome.js";
 import { GAME_STATES, GameStateManager } from "./gameState.js";
 import { getLevel } from "./levels.js";
 import { drawPlatforms, PlatformManager } from "./platforms.js";
-import { ProgressStore } from "./progress.js";
+import { calculateStars, ProgressStore } from "./progress.js";
 import { AudioManager } from "./audio.js";
 import { RouteRunner } from "./route.js";
 import { GameUI } from "./ui.js";
@@ -44,6 +44,7 @@ const gameSession = {
   chamberIndex: 0,
   completedChambers: [],
   gameOverMessage: "",
+  stars: 1,
 };
 const metronome = new Metronome();
 const platformManager = new PlatformManager(getLevel(gameSession.currentLevelId));
@@ -92,9 +93,19 @@ function renderGameScene() {
     )
     .join(". ");
   if (objectiveElement) {
-    objectiveElement.textContent = platformManager.routeOpen
-      ? `All ${platformCount} platform cadences are synchronized. The route is open.`
-      : `Synchronize the platform cadences to open the route (${synchronizedCount}/${platformCount} confirmed).`;
+    if (gameSession.currentLevelId === 2) {
+      const level = getLevel(2);
+      const chamber = level.chambers[gameSession.chamberIndex];
+      objectiveElement.textContent =
+        `Chamber ${gameSession.chamberIndex + 1}/4 · ${chamber.description} ` +
+        (platformManager.routeOpen
+          ? `Route open (${gameSession.completedChambers.length}/4 chambers cleared).`
+          : `Synchronize platforms (${synchronizedCount}/${platformCount}).`);
+    } else {
+      objectiveElement.textContent = platformManager.routeOpen
+        ? `All ${platformCount} platform cadences are synchronized. The route is open.`
+        : `Synchronize the platform cadences to open the route (${synchronizedCount}/${platformCount} confirmed).`;
+    }
   }
   if (stateManager.state === GAME_STATES.PLAYING && statusTextElement) {
     statusTextElement.textContent = platformManager.routeOpen
@@ -175,6 +186,7 @@ function renderState() {
     chamberIndex: gameSession.chamberIndex,
     completedChambers: gameSession.completedChambers,
     message: gameSession.gameOverMessage,
+    stars: gameSession.stars,
     showGameBackdrop:
       stateManager.state === GAME_STATES.SETTINGS &&
       stateManager.previousState === GAME_STATES.PAUSED,
@@ -300,6 +312,12 @@ function completeLevel() {
   progressStore.completeLevel(
     gameSession.currentLevelId,
     gameSession.completionTime,
+    gameSession.accuracy,
+  );
+  gameSession.stars = calculateStars(
+    gameSession.accuracy,
+    gameSession.completionTime,
+    gameSession.currentLevelId,
   );
   audioManager.playEffect("confirm");
   transition(GAME_STATES.LEVEL_COMPLETE);
