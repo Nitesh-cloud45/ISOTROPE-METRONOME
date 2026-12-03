@@ -3,7 +3,7 @@ import { drawEnvironment } from "./environment.js";
 import { attachInput } from "./input.js";
 import { Metronome } from "./metronome.js";
 import { GAME_STATES, GameStateManager } from "./gameState.js";
-import { getLevel } from "./levels.js";
+import { getLevel, getLevelStages, LEVELS } from "./levels.js";
 import { drawPlatforms, PlatformManager } from "./platforms.js";
 import { calculateStars, ProgressStore } from "./progress.js";
 import { AudioManager } from "./audio.js";
@@ -45,8 +45,16 @@ const gameSession = {
   completedChambers: [],
   gameOverMessage: "",
   stars: 1,
+  showSecondaryRig: false,
 };
 const metronome = new Metronome();
+const secondaryMetronome = new Metronome({
+  pivotX: 860,
+  pivotY: 292,
+  readoutX: 1038,
+  rigLabel: "RIG 02",
+});
+const metronomes = [metronome, secondaryMetronome];
 const platformManager = new PlatformManager(getLevel(gameSession.currentLevelId));
 const routeRunner = new RouteRunner();
 const temperatureSystem = new TemperatureSystem();
@@ -66,6 +74,33 @@ let accumulatedTime = 0;
 let animationFrameId = null;
 let inputController = null;
 let gameUI = null;
+
+function getCurrentLevel() {
+  return getLevel(gameSession.currentLevelId);
+}
+
+function getCurrentStage() {
+  const level = getCurrentLevel();
+  return getLevelStages(level)[gameSession.chamberIndex] ?? level;
+}
+
+function configureRigLayout(stage) {
+  gameSession.showSecondaryRig =
+    stage.rigAssignments?.includes(1) === true;
+  metronome.pivotX = gameSession.showSecondaryRig ? 420 : CANVAS.width / 2;
+  metronome.readoutX = gameSession.showSecondaryRig ? 24 : 952;
+  secondaryMetronome.pivotX = 860;
+  secondaryMetronome.readoutX = 1038;
+  metronome.isSelected = true;
+  secondaryMetronome.isSelected = false;
+  inputController?.setActiveMetronome(0);
+}
+
+function getRigCadences(stage = getCurrentStage()) {
+  const temperatureModifier =
+    stage.temperatureEnabled ? temperatureSystem.cadenceModifier : 0;
+  return metronomes.map((rig) => rig.cadencePerMinute + temperatureModifier);
+}
 
 function drawFinalReactorSequence(context, timeSeconds) {
   if (
@@ -92,19 +127,20 @@ function drawFinalReactorSequence(context, timeSeconds) {
 }
 
 function renderGameScene() {
-  const level = getLevel(gameSession.currentLevelId);
-  const chamberId =
-    gameSession.currentLevelId === 2
-      ? (level.chambers[gameSession.chamberIndex]?.id ?? 1)
-      : 1;
-  drawEnvironment(context, gameSession.elapsedSeconds, chamberId);
+  const level = getCurrentLevel();
+  const stage = getCurrentStage();
+  drawEnvironment(
+    context,
+    gameSession.elapsedSeconds,
+    stage.id ?? gameSession.chamberIndex + 1,
+    level.id,
+  );
   drawPlatforms(context, platformManager, gameSession.elapsedSeconds);
   routeRunner.draw(context, gameSession.elapsedSeconds, platformManager.routeOpen);
-  if (gameSession.currentLevelId === 2) {
-    temperatureSystem.draw(context);
-    if (hazardSystem.hasHazards) hazardSystem.draw(context);
-  }
+  if (stage.temperatureEnabled) temperatureSystem.draw(context);
+  if (hazardSystem.hasHazards) hazardSystem.draw(context);
   metronome.draw(context);
+  if (gameSession.showSecondaryRig) secondaryMetronome.draw(context);
   drawFinalReactorSequence(context, gameSession.elapsedSeconds);
   const platformCount = platformManager.platforms.length;
   const synchronizedCount = platformManager.synchronizedCount;
@@ -114,18 +150,19 @@ function renderGameScene() {
   const platformReadout = platformManager.platforms
     .map(
       (platform) =>
-        `Platform ${platform.id} ${platform.status.toLowerCase()}, ${platform.currentCadence.toFixed(1)} of ${platform.targetCadence.toFixed(1)} cycles per minute`,
+        `Platform ${platform.id} ${platform.status.toLowerCase()} on Rig ${platform.rigIndex + 1}, ${platform.currentCadence.toFixed(1)} of ${platform.targetCadence.toFixed(1)} cycles per minute`,
     )
     .join(". ");
   if (objectiveElement) {
-    if (gameSession.currentLevelId === 2) {
-      const level = getLevel(2);
-      const chamber = level.chambers[gameSession.chamberIndex];
+    if (stage !== level) {
+      const sequenceHint = platformManager.nextSequencePlatformId
+        ? `Next: Platform ${platformManager.nextSequencePlatformId}.`
+        : "";
       objectiveElement.textContent =
-        `Chamber ${gameSession.chamberIndex + 1}/4 · ${chamber.description} ` +
+        `${stage.name}: ${stage.description} ` +
         (platformManager.routeOpen
-          ? `Route open (${gameSession.completedChambers.length}/4 chambers cleared).`
-          : `Synchronize platforms (${synchronizedCount}/${platformCount}).`);
+          ? "Route open."
+          : `Synchronize platforms (${synchronizedCount}/${platformCount}). ${sequenceHint}`);
     } else {
       objectiveElement.textContent = platformManager.routeOpen
         ? `All ${platformCount} platform cadences are synchronized. The route is open.`
@@ -137,30 +174,30 @@ function renderGameScene() {
       ? "ROUTE OPEN"
       : `PLATFORMS ${synchronizedCount}/${platformCount}`;
   }
-  const selectionStatus = metronome.isSelected ? "selected" : "not selected";
+  const selectedRig = metronome.isSelected ? 1 : secondaryMetronome.isSelected ? 2 : 0;
+  const rigReadout = gameSession.showSecondaryRig
+    ? ` Rig 1 cadence ${metronome.cadencePerMinute.toFixed(1)}; Rig 2 cadence ${secondaryMetronome.cadencePerMinute.toFixed(1)}.`
+    : "";
   const pauseStatus =
     stateManager.state === GAME_STATES.PAUSED ? "Experiment paused." : "Experiment active.";
   canvas.setAttribute(
     "aria-label",
-    `Cyclotron laboratory. Metronome rig ${selectionStatus}. Weight position ${metronome.weightPositionPercent.toFixed(0)} percent. Oscillation period ${metronome.periodSeconds.toFixed(2)} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute. ${platformReadout}. ${routeStatus} ${pauseStatus}`,
+    `${level.name} laboratory. Selected rig ${selectedRig}. Weight position ${selectedRig === 2 ? secondaryMetronome.weightPositionPercent : metronome.weightPositionPercent}% . Oscillation period ${selectedRig === 2 ? secondaryMetronome.periodSeconds : metronome.periodSeconds} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute.${rigReadout} ${platformReadout}. ${routeStatus} ${pauseStatus}`,
   );
 }
 
 function updateGameLabels() {
   const level = getLevel(gameSession.currentLevelId);
+  const stages = getLevelStages(level);
+  const stage = stages[gameSession.chamberIndex] ?? level;
   if (titleElement && level) {
-    if (level.id === 2) {
-      const chamber = level.chambers[gameSession.chamberIndex];
-      titleElement.textContent = chamber ? `${chamber.name}` : level.name;
-    } else {
-      titleElement.textContent = level.name;
-    }
+    titleElement.textContent = level.id === 2 ? stage.name : level.name;
   }
   if (kickerElement && level) {
-    if (level.id === 2) {
-      const chamber = level.chambers[gameSession.chamberIndex];
+    if (stages.length > 1) {
+      const segment = level.id === 2 ? "CHAMBER" : "STAGE";
       kickerElement.textContent =
-        `SECTOR 02 · CHAMBER ${gameSession.chamberIndex + 1}/4 · ${chamber?.name.toUpperCase() ?? level.difficulty}`;
+        `SECTOR 0${level.id} · ${segment} ${gameSession.chamberIndex + 1}/${stages.length} · ${stage.name.toUpperCase()}`;
     } else {
       kickerElement.textContent = `SECTOR 0${level.id} · ${level.difficulty}`;
     }
@@ -237,7 +274,7 @@ function transition(nextState) {
 
 function startLevel(levelId) {
   const canUseDevAccess =
-    gameUI.devMode && gameUI.devTestingEnabled && levelId === 2;
+    gameUI.devMode && gameUI.devTestingEnabled && levelId <= LEVELS.length;
   if (!progressStore.isUnlocked(levelId) && !canUseDevAccess) {
     gameUI.showToast("This sector is locked. Clear Level 1 to unlock it.");
     return;
@@ -259,14 +296,9 @@ function startLevel(levelId) {
     !progressStore.progress.tutorialDismissed;
   gameSession.tutorialStep = shouldShowTutorial ? 0 : -1;
   metronome.reset();
-  if (levelId === 2) {
-    platformManager.setLevel(level.chambers[0]);
-    hazardSystem.setConfiguration(level.chambers[0].hazards, level.chambers[0].id);
-  } else {
-    platformManager.setLevel(level);
-    hazardSystem.setConfiguration([]);
-  }
-  platformManager.update(0, metronome.cadencePerMinute);
+  secondaryMetronome.reset();
+  configureCurrentChamber();
+  platformManager.update(0, getRigCadences());
   routeRunner.reset();
   temperatureSystem.reset();
   audioManager.startMusic();
@@ -276,22 +308,20 @@ function startLevel(levelId) {
 
 function configureCurrentChamber() {
   const level = getLevel(gameSession.currentLevelId);
-  if (gameSession.currentLevelId !== 2 || !level?.chambers) {
-    platformManager.setLevel(level);
-    return;
-  }
-  const chamber = level.chambers[gameSession.chamberIndex];
+  const chamber = getLevelStages(level)[gameSession.chamberIndex] ?? level;
   platformManager.setLevel(chamber);
   temperatureSystem.reset();
-  hazardSystem.setConfiguration(chamber.hazards, chamber.id);
+  hazardSystem.setConfiguration(chamber.hazards ?? [], chamber.id ?? 0);
+  configureRigLayout(chamber);
   routeRunner.reset();
 }
 
 function restartLevel() {
   gameSession.elapsedSeconds = 0;
   metronome.reset();
+  secondaryMetronome.reset();
   configureCurrentChamber();
-  platformManager.update(0, metronome.cadencePerMinute);
+  platformManager.update(0, getRigCadences());
   routeRunner.reset();
   transition(GAME_STATES.PLAYING);
 }
@@ -319,21 +349,20 @@ function completeLevel() {
   gameSession.completionTime = gameSession.elapsedSeconds;
   gameSession.accuracy = Math.max(0, (1 - averageRelativeError) * 100);
 
-  if (gameSession.currentLevelId === 2) {
-    const level = getLevel(2);
-    const completedId = level.chambers[gameSession.chamberIndex].id;
+  const stages = getLevelStages(getLevel(gameSession.currentLevelId));
+  if (gameSession.chamberIndex < stages.length - 1) {
+    const completedId = stages[gameSession.chamberIndex].id;
     if (!gameSession.completedChambers.includes(completedId)) {
       gameSession.completedChambers.push(completedId);
     }
-    if (gameSession.chamberIndex < level.chambers.length - 1) {
-      gameSession.chamberIndex += 1;
-      metronome.reset();
-      configureCurrentChamber();
-      platformManager.update(0, metronome.cadencePerMinute);
-      updateGameLabels();
-      audioManager.playEffect("confirm");
-      return;
-    }
+    gameSession.chamberIndex += 1;
+    metronome.reset();
+    secondaryMetronome.reset();
+    configureCurrentChamber();
+    platformManager.update(0, getRigCadences());
+    updateGameLabels();
+    audioManager.playEffect("confirm");
+    return;
   }
 
   progressStore.completeLevel(
@@ -475,8 +504,9 @@ gameUI = new GameUI(
   handleUiAction,
   { devMode: new URLSearchParams(window.location.search).get("dev") === "1" },
 );
-inputController = attachInput(canvas, metronome, {
+inputController = attachInput(canvas, metronomes, {
   getState: () => stateManager.state,
+  getRigCount: () => (gameSession.showSecondaryRig ? 2 : 1),
   pause: () => transition(GAME_STATES.PAUSED),
   resume: () => transition(GAME_STATES.PLAYING),
   restartCurrentLevel: restartLevel,
@@ -493,20 +523,25 @@ document.addEventListener("fullscreenchange", () => {
 function simulate(deltaSeconds) {
   inputController.update(deltaSeconds);
   metronome.update(deltaSeconds);
-  let sourceCadence = metronome.cadencePerMinute;
-  if (gameSession.currentLevelId === 2) {
+  secondaryMetronome.update(deltaSeconds);
+  const stage = getCurrentStage();
+  if (stage.temperatureEnabled) {
     temperatureSystem.update(deltaSeconds);
-    sourceCadence += temperatureSystem.cadenceModifier;
+  }
+  if (hazardSystem.hasHazards) {
     hazardSystem.update(deltaSeconds);
     if (routeRunner.isMoving && hazardSystem.collidesWith({ x: routeRunner.x, y: 650, radius: 10 })) {
       gameSession.gameOverMessage =
-        "Radioactive hazard contact interrupted the containment run.";
+        "Hazard contact interrupted the synchronization run. Restart and try a different timing window.";
       transition(GAME_STATES.GAME_OVER);
       return;
     }
   }
   const previousStatuses = platformManager.platforms.map((platform) => platform.status);
-  platformManager.update(deltaSeconds, Math.max(1, sourceCadence));
+  platformManager.update(
+    deltaSeconds,
+    getRigCadences(stage).map((cadence) => Math.max(1, cadence)),
+  );
   platformManager.platforms.forEach((platform, index) => {
     const previousStatus = previousStatuses[index];
     if (platform.status === "ALIGNING" && previousStatus !== "ALIGNING") {

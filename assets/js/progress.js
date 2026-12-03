@@ -1,4 +1,7 @@
+import { LEVELS } from "./levels.js";
+
 const PROGRESS_KEY = "isotope-metronome-progress";
+const LEVEL_IDS = new Set(LEVELS.map((level) => level.id));
 const DEFAULT_PROGRESS = Object.freeze({
   unlockedLevel: 1,
   completedLevels: [],
@@ -37,9 +40,11 @@ export class ProgressStore {
 
       const parsed = JSON.parse(saved);
       return {
-        unlockedLevel: parsed.unlockedLevel >= 2 ? 2 : 1,
+        unlockedLevel: Number.isInteger(parsed.unlockedLevel)
+          ? Math.max(1, Math.min(LEVELS.length, parsed.unlockedLevel))
+          : 1,
         completedLevels: Array.isArray(parsed.completedLevels)
-          ? parsed.completedLevels.filter((levelId) => levelId === 1 || levelId === 2)
+          ? parsed.completedLevels.filter((levelId) => LEVEL_IDS.has(levelId))
           : [],
         bestTimes:
           parsed.bestTimes && typeof parsed.bestTimes === "object" ? parsed.bestTimes : {},
@@ -85,8 +90,10 @@ export class ProgressStore {
       this.progress.bestTimes[levelId] = completionTimeSeconds;
     }
 
+    if (levelId < LEVELS.length) {
+      this.progress.unlockedLevel = Math.max(this.progress.unlockedLevel, levelId + 1);
+    }
     if (levelId === 1) {
-      this.progress.unlockedLevel = Math.max(this.progress.unlockedLevel, 2);
       this.progress.tutorialDismissed = true;
     }
     const safeAccuracy = Math.max(0, Math.min(100, accuracy));

@@ -149,7 +149,7 @@ export class GameUI {
         <div class="side-card-emblem"><span></span></div>
         <p class="screen-eyebrow">CYCLOTRON ARRAY</p>
         <h2>Containment<br /><span>is stable.</span></h2>
-        <p>Two sectors are charted. Your first synchronization test awaits.</p>
+        <p>${LEVELS.length} campaign sectors are charted. Your next synchronization test awaits.</p>
         <div class="side-card-status"><span class="status-light"></span> ENERGY SYSTEMS ONLINE</div>
       </aside>
     </section>`;
@@ -176,7 +176,7 @@ export class GameUI {
       : "";
 
     return `<section class="screen-page">
-      ${menuHeader("CHOOSE YOUR SECTOR", "Level selection", "Clear the Initiation Chamber to unlock the Decay Reactor.")}
+      ${menuHeader("CHOOSE YOUR SECTOR", "Level selection", "Complete each sector to unlock the next. Completed sectors remain available to replay.")}
       <div class="level-grid">${levelCards}</div>
       ${developerToggle}
       <div class="screen-actions">${button("main-menu", "← MAIN MENU", { className: "game-button--quiet" })}</div>
@@ -189,12 +189,14 @@ export class GameUI {
     const levelInstruction =
       level.id === 2
         ? "Watch the live cadence readout: cyan means you are close, lime confirms synchronization, and amber means adjust again. A missed window is recoverable; tune the weight and retry. The decay trail and energy stream appear only in their marked chambers, with a warning before danger."
+        : level.id >= 3
+          ? "Select a rig with Tab or click it. Each platform names the rig that drives it; synchronize platforms in the displayed order. A latched platform stays secure while you tune the next rig."
         : "Adjust the pendulum to tune its cadence, then align the platforms to open the route.";
     return `<section class="screen-card briefing-card" role="dialog" aria-modal="true" aria-labelledby="briefing-title">
       <p class="screen-eyebrow">MISSION BRIEFING · SECTOR 0${level.id}</p>
       <h1 id="briefing-title">${level.name}</h1>
       <p>${level.description} ${levelInstruction}</p>
-      <div class="briefing-hint"><span class="key-hint">A / ←</span> WEIGHT IN <span class="key-hint">D / →</span> WEIGHT OUT <span class="key-hint">SPACE</span> PAUSE</div>
+      <div class="briefing-hint"><span class="key-hint">A / ←</span> WEIGHT IN <span class="key-hint">D / →</span> WEIGHT OUT ${level.id >= 3 ? '<span class="key-hint">TAB</span> SWITCH RIG' : ""}<span class="key-hint">SPACE</span> PAUSE</div>
       <div class="screen-actions">
         ${button("begin-level", "START SECTOR 0" + level.id, { className: "game-button--warm" })}
         ${button("level-select", "BACK TO SECTORS", { className: "game-button--quiet" })}
@@ -277,7 +279,7 @@ export class GameUI {
   }
 
   levelComplete(model) {
-    if (model.levelId === 2) {
+    if (model.levelId === 5) {
       return `<section class="screen-card result-card campaign-result" role="dialog" aria-modal="true" aria-labelledby="complete-title">
         <p class="screen-eyebrow text-lime">ISOTOPE METRONOME</p><h1 id="complete-title">CAMPAIGN COMPLETE</h1>
         <p>Containment is stable. The Decay Reactor exit has been secured.</p>

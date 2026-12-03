@@ -78,6 +78,15 @@ class InputController {
     return this.metronomes.slice(0, count);
   }
 
+  setActiveMetronome(index) {
+    const rigs = this.availableMetronomes;
+    if (rigs.length === 0) return;
+    this.activeMetronomeIndex = Math.max(0, Math.min(index, rigs.length - 1));
+    this.metronomes.forEach(
+      (rig, rigIndex) => (rig.isSelected = rigIndex === this.activeMetronomeIndex),
+    );
+  }
+
   onKeyDown(event) {
     if (!KEYBOARD_CODES.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) {
       return;
@@ -128,10 +137,8 @@ class InputController {
     } else if (isEscapeKey) {
       this.actions.handleEscape();
     } else if (isRigSwitchKey && this.availableMetronomes.length > 1) {
-      this.activeMetronomeIndex =
-        (this.activeMetronomeIndex + 1) % this.availableMetronomes.length;
-      this.availableMetronomes.forEach(
-        (rig, index) => (rig.isSelected = index === this.activeMetronomeIndex),
+      this.setActiveMetronome(
+        (this.activeMetronomeIndex + 1) % this.availableMetronomes.length,
       );
     } else if (event.code === "KeyR") {
       this.clearPressedKeys();
