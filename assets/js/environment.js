@@ -386,7 +386,53 @@ function drawDecorativeLabels(context) {
   context.fillText("CYCLOTRON CHAMBER  /  VIEW 01", CENTER_X, 37);
 }
 
-export function drawEnvironment(context, timeSeconds, chamberId = 1) {
+function drawQuantumField(context, timeSeconds) {
+  const colors = [COLORS.cyan, COLORS.violet, COLORS.magenta];
+  context.save();
+  context.globalCompositeOperation = "lighter";
+  context.lineWidth = 2;
+  for (let band = 0; band < 3; band += 1) {
+    const pulse = Math.sin(timeSeconds * 0.8 + band) * 0.035;
+    context.globalAlpha = 0.28 + pulse;
+    context.strokeStyle = colors[band];
+    context.shadowColor = colors[band];
+    context.shadowBlur = 12;
+    context.beginPath();
+    context.ellipse(
+      CENTER_X,
+      315,
+      425 + band * 34,
+      132 + band * 18,
+      timeSeconds * (band % 2 === 0 ? 0.08 : -0.07),
+      0,
+      Math.PI * 2,
+    );
+    context.stroke();
+  }
+  for (let node = 0; node < 7; node += 1) {
+    const x = 170 + node * 157;
+    const y = 250 + Math.sin(timeSeconds * 1.4 + node * 0.9) * 34;
+    const radius = 4 + (Math.sin(timeSeconds * 2 + node) + 1) * 2;
+    context.globalAlpha = 0.82;
+    context.fillStyle = colors[node % colors.length];
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 0.22;
+    context.beginPath();
+    context.arc(x, y, radius * 2.8, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.globalAlpha = 1;
+  context.shadowBlur = 0;
+  context.font = "8px 'DM Mono', monospace";
+  context.textAlign = "center";
+  context.fillStyle = "rgba(222, 219, 255, 0.86)";
+  context.fillText("QUANTUM DRIFT // PHASE LATTICE", CENTER_X, 37);
+  context.restore();
+}
+
+export function drawEnvironment(context, timeSeconds, chamberId = 1, levelId = 1) {
   context.save();
   drawBackground(context);
   if (chamberId > 1) {
@@ -402,5 +448,6 @@ export function drawEnvironment(context, timeSeconds, chamberId = 1) {
   drawContainmentBarriers(context);
   drawAtmosphere(context, timeSeconds);
   drawDecorativeLabels(context);
+  if (levelId === 3) drawQuantumField(context, timeSeconds);
   context.restore();
 }
