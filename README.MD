@@ -2,7 +2,7 @@
 
 **Isotope Metronome** is a 2D HTML5 physics puzzle game set inside a futuristic cyclotron containment facility. Adjustable half-life metronome rigs will let players synchronize platform cadences while temperature shifts and radioactive particle trails add new challenges.
 
-> The project is in its visual-foundation phase. The current build establishes the laboratory scene and rendering architecture; puzzle gameplay is planned for later development phases.
+> The project is in early gameplay development. The laboratory, pendulum rig, navigation, and settings are playable; cadence-synchronization puzzles and the guided campaign are being added in later phases.
 
 ## Current foundation
 
@@ -12,6 +12,9 @@
 - Industrial laboratory machinery, containment barriers, floor panels, ambient lighting, and subtle particle sparks.
 - A draggable half-life metronome rig with a glowing slider weight and live period/cadence readouts.
 - A single delta-time-driven `requestAnimationFrame` loop and a dedicated environment renderer.
+- State-driven main menu, level selection and briefings, controls guide, pause menu, credits, and results screens.
+- Persistent audio preferences and a level-progress store for completion records, best times, and unlocks.
+- Procedural ambient audio and UI effects, with independent volume controls and optional fullscreen.
 - Existing feature modules remain in `assets/js/` for incremental development.
 
 ## Metronome physics
@@ -34,7 +37,9 @@ Then open `http://localhost:8000`.
 
 ## Controls
 
-The metronome weight can be dragged with a mouse or touch pointer. Click the rig to select or deselect it. While selected, use **A / Left Arrow** to move the weight toward the pivot and **D / Right Arrow** to move it away. Press **Space** or **Escape** to pause/resume, and **R** to restart the experiment. The broader puzzle objective is planned.
+The metronome weight can be dragged with a mouse or touch pointer. Click the rig to select or deselect it. While selected, use **A / Left Arrow** to move the weight toward the pivot and **D / Right Arrow** to move it away. Press **Space** or **Escape** to pause/resume, and **R** to restart the experiment. Open **How to Play** from the main menu or pause screen for the in-game guide.
+
+Audio levels and fullscreen are available in **Settings**. Level progress and audio preferences are stored locally in the browser. During development, append `?dev=1` to the URL to expose temporary access to locked sectors.
 
 ## Project structure
 
@@ -48,6 +53,7 @@ assets/
   js/
     config.js
     environment.js
+    gameState.js
     main.js
     audio.js
     collision.js
@@ -58,6 +64,7 @@ assets/
     particles.js
     physics.js
     platforms.js
+    progress.js
     temperature.js
     ui.js
 ```

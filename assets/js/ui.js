@@ -152,7 +152,8 @@ export class GameUI {
   }
 
   levelBriefing(model) {
-    const level = LEVELS.find((entry) => entry.id === model.levelId) ?? LEVELS[0];
+    const level =
+      LEVELS.find((entry) => entry.id === model.currentLevelId) ?? LEVELS[0];
     return `<section class="screen-card briefing-card" role="dialog" aria-modal="true" aria-labelledby="briefing-title">
       <p class="screen-eyebrow">MISSION BRIEFING · SECTOR 0${level.id}</p>
       <h1 id="briefing-title">${level.name}</h1>
