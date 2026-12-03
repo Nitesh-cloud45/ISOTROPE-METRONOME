@@ -183,8 +183,11 @@ function startLevel(levelId) {
   gameSession.currentLevelId = levelId;
   gameSession.elapsedSeconds = 0;
   gameSession.tutorialMode = "briefing";
-  gameSession.tutorialStep =
-    levelId === 1 && !progressStore.progress.tutorialDismissed ? 0 : -1;
+  const shouldShowTutorial =
+    levelId === 1 &&
+    !progressStore.progress.completedLevels.includes(1) &&
+    !progressStore.progress.tutorialDismissed;
+  gameSession.tutorialStep = shouldShowTutorial ? 0 : -1;
   metronome.reset();
   platformManager.setLevel(level);
   platformManager.update(0, metronome.cadencePerMinute);

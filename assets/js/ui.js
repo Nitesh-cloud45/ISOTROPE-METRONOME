@@ -43,12 +43,17 @@ export class GameUI {
   constructor(screenHost, gameInterface, onAction, options = {}) {
     this.screenHost = screenHost;
     this.gameInterface = gameInterface;
+    this.tutorialCoachHost = gameInterface.querySelector("#tutorialCoach");
+    if (!this.tutorialCoachHost) {
+      throw new Error("Unable to initialize the game: tutorial coach container is missing.");
+    }
     this.onAction = onAction;
     this.devMode = options.devMode === true;
     this.devTestingEnabled = false;
     this.boundClick = (event) => this.handleClick(event);
     this.boundInput = (event) => this.handleInput(event);
     this.screenHost.addEventListener("click", this.boundClick);
+    this.gameInterface.addEventListener("click", this.boundClick);
     this.screenHost.addEventListener("input", this.boundInput);
   }
 
@@ -65,9 +70,12 @@ export class GameUI {
       Number.isInteger(model.tutorialStep) &&
       model.tutorialStep >= 0 &&
       model.tutorialStep < TUTORIAL_STEPS.length;
-    this.screenHost.hidden = state === GAME_STATES.PLAYING && !showTutorialCoach;
+    this.screenHost.hidden = state === GAME_STATES.PLAYING;
     this.screenHost.dataset.state = state.toLowerCase().replaceAll("_", "-");
-    this.screenHost.classList.toggle("is-tutorial-coach", showTutorialCoach);
+    this.tutorialCoachHost.hidden = !showTutorialCoach;
+    this.tutorialCoachHost.innerHTML = showTutorialCoach
+      ? this.tutorialCoach(model)
+      : "";
     this.screenHost.classList.toggle(
       "is-modal",
       state === GAME_STATES.PAUSED ||
@@ -112,7 +120,7 @@ export class GameUI {
       case GAME_STATES.GAME_OVER:
         return this.gameOver(model);
       case GAME_STATES.PLAYING:
-        return this.tutorialCoach(model);
+        return "";
       default:
         return `<section class="screen-card"><h1>Something went wrong</h1><p>Unknown game screen.</p></section>`;
     }

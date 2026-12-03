@@ -165,25 +165,22 @@ a {
   display: none;
 }
 
-.screen-host.is-tutorial-coach {
-  position: fixed;
-  z-index: 12;
-  right: 24px;
-  bottom: 24px;
-  display: block;
-  width: min(390px, calc(100vw - 32px));
-  min-height: 0;
-  padding: 0;
-  pointer-events: none;
+.tutorial-coach-host {
+  margin-bottom: 18px;
+}
+
+.tutorial-coach-host[hidden] {
+  display: none;
 }
 
 .tutorial-coach {
+  width: min(100%, 720px);
+  margin: 0 auto;
   padding: 20px;
   border: 1px solid rgba(93, 245, 255, 0.62);
   border-radius: 14px;
   background: rgba(15, 27, 73, 0.96);
   box-shadow: 0 16px 48px rgba(2, 8, 30, 0.48), 0 0 25px rgba(93, 245, 255, 0.12);
-  pointer-events: auto;
 }
 
 .tutorial-progress {
@@ -874,13 +871,6 @@ h1 span {
 
   .screen-host {
     min-height: calc(100vh - 132px);
-  }
-
-  .screen-host.is-tutorial-coach {
-    right: 16px;
-    bottom: 16px;
-    left: 16px;
-    width: auto;
   }
 
   .screen-host.is-modal {
