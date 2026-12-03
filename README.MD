@@ -9,8 +9,13 @@
 - Responsive HTML canvas with a fixed 16:9 gameplay coordinate space.
 - Animated cyclotron chamber with concentric containment rings and traveling energy pulses.
 - Industrial laboratory machinery, containment barriers, floor panels, ambient lighting, and subtle particle sparks.
+- A draggable half-life metronome rig with a glowing slider weight and live period/cadence readouts.
 - A single delta-time-driven `requestAnimationFrame` loop and a dedicated environment renderer.
 - Existing feature modules remain in `assets/js/` for incremental development.
+
+## Metronome physics
+
+The pendulum uses a damped, small-angle simple-pendulum model. The slider's distance from the pivot to the weight's center of mass is the effective pendulum length `L`; the arm is treated as light relative to the weight. Its displayed natural period is `T = 2π√(L/g)`, using `g = 9.81 m/s²` and converting canvas pixels to meters with the configured pixel scale. Thus, moving the weight farther from the pivot increases the period and lowers the cadence (`60/T` cycles per minute). Angular motion uses fixed 1/120-second integration steps for stable, frame-rate-independent updates. Drag the glowing weight along the arm to adjust its position within the marked travel range.
 
 ## Technology
 
@@ -28,7 +33,7 @@ Then open `http://localhost:8000`.
 
 ## Controls
 
-Gameplay controls are planned and are not implemented in the current foundation.
+The metronome weight can be dragged with a mouse or touch pointer. The broader puzzle controls and objectives are planned.
 
 ## Project structure
 

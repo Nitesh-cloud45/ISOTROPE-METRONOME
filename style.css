@@ -207,6 +207,12 @@ h1 span {
   height: auto;
   aspect-ratio: 16 / 9;
   background: #070d18;
+  cursor: grab;
+  touch-action: none;
+}
+
+#gameCanvas.is-dragging-weight {
+  cursor: grabbing;
 }
 
 .frame-corner {
