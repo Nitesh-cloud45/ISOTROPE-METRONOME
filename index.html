@@ -32,13 +32,16 @@
         <div class="topbar-index">FACILITY 07 <span>/</span> CYCLOTRON LAB</div>
       </header>
 
-      <section class="game-interface" aria-label="Isotope Metronome game">
+      <div id="screenHost" class="screen-host" aria-live="polite"></div>
+
+      <section id="gameInterface" class="game-interface" aria-label="Isotope Metronome game" hidden>
         <div class="section-heading">
           <div>
-            <p class="eyebrow">HALF-LIFE SYNCHRONIZATION PROTOCOL</p>
-            <h1>Containment <span>chamber</span></h1>
+            <p id="levelKicker" class="eyebrow">HALF-LIFE SYNCHRONIZATION PROTOCOL</p>
+            <h1 id="levelTitle">Containment <span>chamber</span></h1>
+            <p id="levelObjective" class="objective-copy">Tune the rig and synchronize the platforms to open the route.</p>
           </div>
-          <div id="gameStatus" class="phase-badge" role="status" aria-live="polite">
+          <div id="gameStatus" class="phase-badge" role="status">
             <span class="phase-dot" aria-hidden="true"></span>
             <span id="gameStatusText">EXPERIMENT ACTIVE</span>
           </div>
@@ -69,8 +72,8 @@
         </div>
 
         <footer class="bottom-bar">
-          <p>EXPERIMENTAL CHAMBER <span>·</span> PARTICLE ACCELERATOR ARRAY</p>
-          <p class="controls-note"><span class="key-hint">A / D</span> ADJUST WEIGHT <span class="key-hint">SPACE</span> PAUSE <span class="key-hint">R</span> RESET</p>
+          <p id="levelFooter">EXPERIMENTAL CHAMBER <span>·</span> PARTICLE ACCELERATOR ARRAY</p>
+          <p class="controls-note"><span class="key-hint">A / ←</span> IN <span class="key-hint">D / →</span> OUT <span class="key-hint">SPACE</span> PAUSE <span class="key-hint">R</span> RESET</p>
         </footer>
       </section>
     </main>

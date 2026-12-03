@@ -67,7 +67,30 @@ class InputController {
       return;
     }
 
-    if (event.target instanceof HTMLElement && event.target.matches(EDITABLE_SELECTOR)) {
+    const state = this.actions.getState();
+    const isMovementKey = ["KeyA", "ArrowLeft", "KeyD", "ArrowRight"].includes(event.code);
+    const isPauseKey = event.code === "Space";
+    const isRestartKey = event.code === "KeyR";
+    const isEscapeKey = event.code === "Escape";
+    const canEditGame = state === "PLAYING" || state === "PAUSED";
+
+    if (
+      (isMovementKey && state !== "PLAYING") ||
+      (isPauseKey && !canEditGame) ||
+      (isRestartKey && !canEditGame) ||
+      (!isMovementKey && !isPauseKey && !isRestartKey && !isEscapeKey)
+    ) {
+      return;
+    }
+
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.matches(EDITABLE_SELECTOR) &&
+      !isEscapeKey
+    ) {
+      return;
+    }
+    if (isPauseKey && event.target instanceof HTMLButtonElement) {
       return;
     }
 
@@ -78,11 +101,15 @@ class InputController {
       return;
     }
 
-    if (event.code === "Space" || event.code === "Escape") {
-      this.actions.togglePause();
+    if (isPauseKey && state === "PLAYING") {
+      this.actions.pause();
+    } else if (isPauseKey && state === "PAUSED") {
+      this.actions.resume();
+    } else if (isEscapeKey) {
+      this.actions.handleEscape();
     } else if (event.code === "KeyR") {
       this.clearPressedKeys();
-      this.actions.restart();
+      this.actions.restartCurrentLevel();
     }
   }
 
@@ -91,7 +118,12 @@ class InputController {
   }
 
   update(deltaSeconds) {
-    if (!this.metronome.isSelected || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) {
+    if (
+      this.actions.getState() !== "PLAYING" ||
+      !this.metronome.isSelected ||
+      !Number.isFinite(deltaSeconds) ||
+      deltaSeconds <= 0
+    ) {
       return;
     }
 
@@ -115,7 +147,7 @@ class InputController {
     if (event.pointerType === "mouse" && event.button !== 0) {
       return;
     }
-    if (this.actions.isPaused()) {
+    if (this.actions.getState() !== "PLAYING") {
       return;
     }
 

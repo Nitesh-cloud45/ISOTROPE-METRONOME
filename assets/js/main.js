@@ -2,12 +2,21 @@ import { CANVAS, INITIAL_GAME_STATE, PHYSICS, TARGET_FPS } from "./config.js";
 import { drawEnvironment } from "./environment.js";
 import { attachInput } from "./input.js";
 import { Metronome } from "./metronome.js";
-import { drawPauseOverlay } from "./ui.js";
+import { GAME_STATES, GameStateManager } from "./gameState.js";
+import { getLevel } from "./levels.js";
+import { ProgressStore } from "./progress.js";
+import { AudioManager } from "./audio.js";
+import { GameUI } from "./ui.js";
 
 const canvas = document.getElementById("gameCanvas");
+const screenHost = document.getElementById("screenHost");
+const gameInterface = document.getElementById("gameInterface");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error('Unable to initialize the game: canvas element "#gameCanvas" was not found.');
+}
+if (!screenHost || !gameInterface) {
+  throw new Error("Unable to initialize the game: menu or game interface container is missing.");
 }
 
 const context = canvas.getContext("2d", { alpha: false });
@@ -21,29 +30,57 @@ canvas.height = CANVAS.height;
 context.imageSmoothingEnabled = true;
 context.imageSmoothingQuality = "high";
 
-const gameState = { ...INITIAL_GAME_STATE };
+const gameSession = {
+  ...INITIAL_GAME_STATE,
+  currentLevelId: 1,
+  tutorialMode: "briefing",
+  completionTime: 0,
+  accuracy: 100,
+};
 const metronome = new Metronome();
 const statusElement = document.getElementById("gameStatus");
 const statusTextElement = document.getElementById("gameStatusText");
+const titleElement = document.getElementById("levelTitle");
+const kickerElement = document.getElementById("levelKicker");
+const objectiveElement = document.getElementById("levelObjective");
+const footerElement = document.getElementById("levelFooter");
+const stateManager = new GameStateManager();
+const progressStore = new ProgressStore();
+const audioManager = new AudioManager();
 const frameInterval = 1 / TARGET_FPS;
 let previousFrameTime = null;
 let accumulatedTime = 0;
 let animationFrameId = null;
 let inputController = null;
+let gameUI = null;
 
-function render() {
-  drawEnvironment(context, gameState.elapsedSeconds);
+function renderGameScene() {
+  drawEnvironment(context, gameSession.elapsedSeconds);
   metronome.draw(context);
-  if (gameState.isPaused) {
-    drawPauseOverlay(context);
-  }
-
   const selectionStatus = metronome.isSelected ? "selected" : "not selected";
-  const pauseStatus = gameState.isPaused ? "Experiment paused." : "Experiment active.";
+  const pauseStatus =
+    stateManager.state === GAME_STATES.PAUSED ? "Experiment paused." : "Experiment active.";
   canvas.setAttribute(
     "aria-label",
     `Cyclotron laboratory. Metronome rig ${selectionStatus}. Weight position ${metronome.weightPositionPercent.toFixed(0)} percent. Oscillation period ${metronome.periodSeconds.toFixed(2)} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute. ${pauseStatus}`,
   );
+}
+
+function updateGameLabels() {
+  const level = getLevel(gameSession.currentLevelId);
+  if (titleElement && level) {
+    titleElement.textContent = level.name;
+  }
+  if (kickerElement && level) {
+    kickerElement.textContent = `SECTOR 0${level.id} · ${level.difficulty}`;
+  }
+  if (objectiveElement && level) {
+    objectiveElement.textContent =
+      "Tune the rig and synchronize the platforms to open the route.";
+  }
+  if (footerElement && level) {
+    footerElement.textContent = `SECTOR 0${level.id} · ${level.name.toUpperCase()}`;
+  }
 }
 
 function updateStatusIndicator() {
@@ -51,40 +88,218 @@ function updateStatusIndicator() {
     throw new Error("Unable to update the game status: status elements are missing.");
   }
 
-  statusElement.classList.toggle("is-paused", gameState.isPaused);
-  statusTextElement.textContent = gameState.isPaused ? "EXPERIMENT PAUSED" : "EXPERIMENT ACTIVE";
+  const labels = {
+    [GAME_STATES.MAIN_MENU]: "SYSTEMS READY",
+    [GAME_STATES.LEVEL_SELECT]: "SECTOR SELECT",
+    [GAME_STATES.TUTORIAL]: "MISSION BRIEFING",
+    [GAME_STATES.PLAYING]: "EXPERIMENT ACTIVE",
+    [GAME_STATES.PAUSED]: "EXPERIMENT PAUSED",
+    [GAME_STATES.SETTINGS]: "SETTINGS",
+    [GAME_STATES.CREDITS]: "CREDITS",
+    [GAME_STATES.LEVEL_COMPLETE]: "SECTOR COMPLETE",
+    [GAME_STATES.GAME_OVER]: "EXPERIMENT RESET",
+  };
+  const isPaused = stateManager.state === GAME_STATES.PAUSED;
+  statusElement.classList.toggle("is-paused", isPaused);
+  statusTextElement.textContent = labels[stateManager.state];
 }
 
-function setPaused(isPaused) {
-  gameState.isPaused = isPaused;
-  accumulatedTime = 0;
+function renderState() {
+  updateGameLabels();
   updateStatusIndicator();
-  if (inputController) {
-    inputController.clearPressedKeys();
+  gameUI.render(stateManager.state, {
+    currentLevelId: gameSession.currentLevelId,
+    progress: progressStore.progress,
+    settings: audioManager.settings,
+    fullscreen: Boolean(document.fullscreenElement),
+    tutorialMode: gameSession.tutorialMode,
+    completionTime: gameSession.completionTime,
+    accuracy: gameSession.accuracy,
+    showGameBackdrop:
+      stateManager.state === GAME_STATES.SETTINGS &&
+      stateManager.previousState === GAME_STATES.PAUSED,
+  });
+  if (
+    stateManager.state === GAME_STATES.PLAYING ||
+    stateManager.state === GAME_STATES.PAUSED ||
+    (stateManager.state === GAME_STATES.SETTINGS &&
+      stateManager.previousState === GAME_STATES.PAUSED)
+  ) {
+    renderGameScene();
   }
 }
 
-function togglePause() {
-  setPaused(!gameState.isPaused);
+function transition(nextState) {
+  stateManager.transition(nextState);
+  accumulatedTime = 0;
+  if (inputController) {
+    inputController.clearPressedKeys();
+  }
+  renderState();
 }
 
-function restartExperiment() {
-  gameState.elapsedSeconds = 0;
+function startLevel(levelId) {
+  const canUseDevAccess =
+    gameUI.devMode && gameUI.devTestingEnabled && levelId === 2;
+  if (!progressStore.isUnlocked(levelId) && !canUseDevAccess) {
+    gameUI.showToast("This sector is locked. Clear Level 1 to unlock it.");
+    return;
+  }
+  const level = getLevel(levelId);
+  if (!level) {
+    throw new Error(`Cannot start unknown level ${levelId}.`);
+  }
+
+  gameSession.currentLevelId = levelId;
+  gameSession.elapsedSeconds = 0;
+  gameSession.tutorialMode = "briefing";
   metronome.reset();
-  setPaused(false);
-  render();
+  audioManager.startMusic();
+  audioManager.playEffect("confirm");
+  transition(GAME_STATES.TUTORIAL);
 }
 
+function restartLevel() {
+  gameSession.elapsedSeconds = 0;
+  metronome.reset();
+  transition(GAME_STATES.PLAYING);
+}
+
+function handleEscape() {
+  switch (stateManager.state) {
+    case GAME_STATES.PLAYING:
+      transition(GAME_STATES.PAUSED);
+      break;
+    case GAME_STATES.PAUSED:
+      transition(GAME_STATES.PLAYING);
+      break;
+    case GAME_STATES.TUTORIAL:
+    case GAME_STATES.CREDITS:
+    case GAME_STATES.SETTINGS:
+      transition(stateManager.returnToPrevious());
+      break;
+    case GAME_STATES.LEVEL_SELECT:
+    case GAME_STATES.GAME_OVER:
+    case GAME_STATES.LEVEL_COMPLETE:
+      transition(GAME_STATES.MAIN_MENU);
+      break;
+    default:
+      break;
+  }
+}
+
+function handleUiAction(action, data = {}) {
+  if (action !== "setting-change") {
+    audioManager.playEffect("tap");
+  }
+  switch (action) {
+    case "play":
+      startLevel(1);
+      break;
+    case "level-select":
+      transition(GAME_STATES.LEVEL_SELECT);
+      break;
+    case "start-level":
+      startLevel(data.levelId);
+      break;
+    case "how-to-play":
+      gameSession.tutorialMode = "help";
+      transition(GAME_STATES.TUTORIAL);
+      break;
+    case "begin-level":
+      gameSession.elapsedSeconds = 0;
+      transition(GAME_STATES.PLAYING);
+      break;
+    case "settings":
+      transition(GAME_STATES.SETTINGS);
+      break;
+    case "credits":
+      transition(GAME_STATES.CREDITS);
+      break;
+    case "main-menu":
+      transition(GAME_STATES.MAIN_MENU);
+      break;
+    case "back":
+      transition(stateManager.returnToPrevious());
+      break;
+    case "pause":
+      transition(GAME_STATES.PAUSED);
+      break;
+    case "resume":
+      transition(GAME_STATES.PLAYING);
+      break;
+    case "restart-level":
+      restartLevel();
+      break;
+    case "continue":
+      transition(GAME_STATES.LEVEL_SELECT);
+      break;
+    case "setting-change":
+      if (data.key === "musicVolume") {
+        audioManager.setMusicVolume(data.value);
+      } else if (data.key === "soundVolume") {
+        audioManager.setSoundVolume(data.value);
+      }
+      break;
+    case "developer-access":
+      renderState();
+      break;
+    case "reset-settings":
+      audioManager.resetSettings();
+      renderState();
+      gameUI.showToast("Audio settings restored to defaults.");
+      break;
+    case "fullscreen":
+      void toggleFullscreen();
+      break;
+    default:
+      break;
+  }
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      gameUI.showToast("Fullscreen is not supported by this browser.");
+    }
+    renderState();
+  } catch (error) {
+    console.error("Could not change fullscreen mode.", error);
+    gameUI.showToast("Fullscreen could not be changed.");
+  }
+}
+
+gameUI = new GameUI(
+  screenHost,
+  gameInterface,
+  handleUiAction,
+  { devMode: new URLSearchParams(window.location.search).get("dev") === "1" },
+);
 inputController = attachInput(canvas, metronome, {
-  isPaused: () => gameState.isPaused,
-  togglePause,
-  restart: restartExperiment,
+  getState: () => stateManager.state,
+  pause: () => transition(GAME_STATES.PAUSED),
+  resume: () => transition(GAME_STATES.PLAYING),
+  restartCurrentLevel: restartLevel,
+  handleEscape,
 });
-updateStatusIndicator();
+document.addEventListener("fullscreenchange", () => {
+  if (stateManager.state === GAME_STATES.SETTINGS) {
+    renderState();
+  }
+});
 
 function simulate(deltaSeconds) {
   inputController.update(deltaSeconds);
   metronome.update(deltaSeconds);
+}
+
+function advanceGame(deltaSeconds) {
+  gameSession.elapsedSeconds += deltaSeconds;
+  simulate(deltaSeconds);
 }
 
 function gameLoop(timestampMilliseconds) {
@@ -95,16 +310,19 @@ function gameLoop(timestampMilliseconds) {
       : Math.min(timestampSeconds - previousFrameTime, PHYSICS.maximumDeltaSeconds);
   previousFrameTime = timestampSeconds;
 
-  if (gameState.isPaused) {
-    render();
-  } else {
+  if (stateManager.state === GAME_STATES.PLAYING) {
     accumulatedTime += deltaSeconds;
     if (accumulatedTime >= frameInterval) {
-      gameState.elapsedSeconds += accumulatedTime;
-      simulate(accumulatedTime);
+      advanceGame(accumulatedTime);
       accumulatedTime %= frameInterval;
-      render();
+      renderGameScene();
     }
+  } else if (
+    stateManager.state === GAME_STATES.PAUSED ||
+    (stateManager.state === GAME_STATES.SETTINGS &&
+      stateManager.previousState === GAME_STATES.PAUSED)
+  ) {
+    renderGameScene();
   }
 
   animationFrameId = window.requestAnimationFrame(gameLoop);
@@ -115,7 +333,7 @@ function startGameLoop() {
     return;
   }
 
-  render();
+  renderState();
   animationFrameId = window.requestAnimationFrame(gameLoop);
 }
 
