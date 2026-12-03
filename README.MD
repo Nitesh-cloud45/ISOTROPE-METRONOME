@@ -7,7 +7,8 @@
 ## Current foundation
 
 - Responsive HTML canvas with a fixed 16:9 gameplay coordinate space.
-- Animated cyclotron chamber with concentric containment rings and traveling energy pulses.
+- Colourful cyclotron chamber with royal-blue machinery, cyan energy rings, violet lighting, and warm orange/gold rig hardware.
+- Rounded, higher-contrast status panels and responsive HUD styling.
 - Industrial laboratory machinery, containment barriers, floor panels, ambient lighting, and subtle particle sparks.
 - A draggable half-life metronome rig with a glowing slider weight and live period/cadence readouts.
 - A single delta-time-driven `requestAnimationFrame` loop and a dedicated environment renderer.

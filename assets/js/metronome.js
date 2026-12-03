@@ -175,12 +175,12 @@ export class Metronome {
       const intensity = Math.sin((segment / TRAIL_SEGMENTS) * Math.PI);
       context.beginPath();
       context.arc(this.pivotX, this.pivotY, centerRadius, startAngle, endAngle);
-      context.strokeStyle = `rgba(98, 229, 238, ${this.trailAlpha * (0.25 + intensity * 0.75)})`;
+      context.strokeStyle = `rgba(93, 245, 255, ${this.trailAlpha * (0.25 + intensity * 0.75)})`;
       context.lineWidth = segment % 6 === 0 ? 2 : 1;
       context.stroke();
     }
 
-    context.strokeStyle = "rgba(132, 174, 193, 0.26)";
+    context.strokeStyle = "rgba(172, 195, 245, 0.45)";
     context.lineWidth = 1;
     [-1, 1].forEach((side) => {
       const angle = side * swingExtent;
@@ -207,10 +207,10 @@ export class Metronome {
 
     context.save();
     context.strokeStyle = this.isSelected
-      ? "rgba(98, 229, 238, 0.76)"
-      : "rgba(132, 166, 180, 0.25)";
+      ? "rgba(255, 174, 70, 0.92)"
+      : "rgba(164, 190, 239, 0.4)";
     context.lineWidth = this.isSelected ? 1.5 : 1;
-    context.shadowColor = this.isSelected ? COLORS.cyan : "transparent";
+    context.shadowColor = this.isSelected ? COLORS.orange : "transparent";
     context.shadowBlur = this.isSelected ? 8 : 0;
 
     context.beginPath();
@@ -235,9 +235,9 @@ export class Metronome {
 
     context.save();
     const supportGradient = context.createLinearGradient(this.pivotX - 28, 0, this.pivotX + 28, 0);
-    supportGradient.addColorStop(0, "#172632");
-    supportGradient.addColorStop(0.5, "#3a5361");
-    supportGradient.addColorStop(1, "#14232f");
+    supportGradient.addColorStop(0, "#374a7b");
+    supportGradient.addColorStop(0.5, "#7b7193");
+    supportGradient.addColorStop(1, "#2c3d70");
     context.fillStyle = supportGradient;
     roundedRect(context, this.pivotX - 27, this.pivotY - 43, 54, 53, 6);
     context.fill();
@@ -245,19 +245,19 @@ export class Metronome {
     context.lineWidth = 1;
     context.stroke();
 
-    context.fillStyle = "#182a36";
+    context.fillStyle = "#324778";
     roundedRect(context, this.pivotX - 12, this.pivotY + 10, 24, baseY - this.pivotY - 20, 5);
     context.fill();
     context.strokeStyle = "rgba(133, 171, 188, 0.36)";
     context.stroke();
 
-    context.fillStyle = "#233a48";
+    context.fillStyle = "#405c95";
     roundedRect(context, this.pivotX - 62, baseY - 15, 124, 26, 5);
     context.fill();
     context.strokeStyle = "rgba(133, 171, 188, 0.5)";
     context.stroke();
 
-    context.fillStyle = "rgba(98, 229, 238, 0.62)";
+    context.fillStyle = "rgba(255, 194, 93, 0.92)";
     context.fillRect(this.pivotX - 39, baseY - 5, 78, 2);
     context.fillStyle = "rgba(151, 185, 198, 0.45)";
     [-1, 1].forEach((side) => {
@@ -279,11 +279,11 @@ export class Metronome {
       endpoint.x + 5,
       endpoint.y,
     );
-    gradient.addColorStop(0, "#172834");
-    gradient.addColorStop(0.34, "#b0c5ca");
-    gradient.addColorStop(0.5, "#506b78");
-    gradient.addColorStop(0.72, "#a8bdc4");
-    gradient.addColorStop(1, "#263e4b");
+    gradient.addColorStop(0, "#744a42");
+    gradient.addColorStop(0.34, "#ffe09a");
+    gradient.addColorStop(0.5, "#c37548");
+    gradient.addColorStop(0.72, "#fff0bc");
+    gradient.addColorStop(1, "#8f5347");
 
     context.save();
     context.lineCap = "round";
@@ -299,7 +299,7 @@ export class Metronome {
     context.lineTo(endpoint.x, endpoint.y);
     context.strokeStyle = gradient;
     context.lineWidth = 6;
-    context.shadowColor = "rgba(98, 229, 238, 0.46)";
+    context.shadowColor = "rgba(255, 174, 70, 0.68)";
     context.shadowBlur = 7;
     context.stroke();
     context.shadowBlur = 0;
@@ -332,8 +332,8 @@ export class Metronome {
     context.save();
     context.globalCompositeOperation = "lighter";
     const glow = context.createRadialGradient(x, y, radius * 0.25, x, y, radius * 2.4 + pulse);
-    glow.addColorStop(0, "rgba(98, 229, 238, 0.32)");
-    glow.addColorStop(1, "rgba(98, 229, 238, 0)");
+    glow.addColorStop(0, "rgba(255, 184, 70, 0.52)");
+    glow.addColorStop(1, "rgba(255, 115, 82, 0)");
     context.fillStyle = glow;
     context.beginPath();
     context.arc(x, y, radius * 2.4 + pulse, 0, Math.PI * 2);
@@ -341,18 +341,18 @@ export class Metronome {
     context.restore();
 
     const weightGradient = context.createRadialGradient(x - 6, y - 7, 2, x, y, radius);
-    weightGradient.addColorStop(0, "#e1fbfa");
-    weightGradient.addColorStop(0.22, "#89e7e8");
-    weightGradient.addColorStop(0.62, "#377b8c");
-    weightGradient.addColorStop(1, "#142c3b");
+    weightGradient.addColorStop(0, "#fff8d8");
+    weightGradient.addColorStop(0.22, "#ffe087");
+    weightGradient.addColorStop(0.62, "#f18d45");
+    weightGradient.addColorStop(1, "#883c57");
     context.fillStyle = weightGradient;
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
     context.fill();
     context.strokeStyle =
       this.isDraggingWeight || this.isWeightHovered
-        ? COLORS.cyan
-        : "rgba(178, 225, 228, 0.88)";
+        ? COLORS.gold
+        : "rgba(255, 224, 172, 0.92)";
     context.lineWidth = this.isDraggingWeight || this.isWeightHovered ? 2.5 : 1.5;
     context.stroke();
 
@@ -367,7 +367,7 @@ export class Metronome {
     const pulseRadius = 19 + this.mechanicalPulse * 5;
     context.beginPath();
     context.arc(this.pivotX, this.pivotY, pulseRadius, 0, Math.PI * 2);
-    context.strokeStyle = `rgba(98, 229, 238, ${0.14 + this.mechanicalPulse * 0.25})`;
+    context.strokeStyle = `rgba(255, 174, 70, ${0.14 + this.mechanicalPulse * 0.25})`;
     context.lineWidth = 2;
     context.stroke();
 
@@ -379,18 +379,18 @@ export class Metronome {
       this.pivotY,
       15,
     );
-    pivotGradient.addColorStop(0, "#e4f2f1");
-    pivotGradient.addColorStop(0.2, "#7f9da7");
-    pivotGradient.addColorStop(0.55, "#334d5b");
-    pivotGradient.addColorStop(1, "#10202c");
+    pivotGradient.addColorStop(0, "#fff3d4");
+    pivotGradient.addColorStop(0.2, "#e2ad62");
+    pivotGradient.addColorStop(0.55, "#7b4e56");
+    pivotGradient.addColorStop(1, "#302d67");
     context.fillStyle = pivotGradient;
     context.beginPath();
     context.arc(this.pivotX, this.pivotY, 15, 0, Math.PI * 2);
     context.fill();
-    context.strokeStyle = "rgba(190, 219, 224, 0.78)";
+    context.strokeStyle = "rgba(255, 218, 147, 0.9)";
     context.lineWidth = 1.5;
     context.stroke();
-    context.fillStyle = COLORS.cyan;
+    context.fillStyle = COLORS.orange;
     context.beginPath();
     context.arc(this.pivotX, this.pivotY, 4, 0, Math.PI * 2);
     context.fill();
@@ -404,24 +404,24 @@ export class Metronome {
     const height = 152;
 
     context.save();
-    context.fillStyle = "rgba(7, 16, 25, 0.86)";
+    context.fillStyle = "rgba(24, 37, 91, 0.94)";
     roundedRect(context, x, y, width, height, 5);
     context.fill();
-    context.strokeStyle = "rgba(107, 157, 177, 0.42)";
+    context.strokeStyle = "rgba(139, 179, 255, 0.62)";
     context.lineWidth = 1;
     context.stroke();
-    context.fillStyle = "rgba(98, 229, 238, 0.68)";
+    context.fillStyle = "rgba(255, 174, 70, 0.9)";
     context.fillRect(x + 13, y + 13, 3, 14);
 
     context.textAlign = "left";
     context.font = "9px 'DM Mono', monospace";
-    context.fillStyle = "rgba(170, 197, 207, 0.82)";
+    context.fillStyle = "rgba(223, 231, 255, 0.94)";
     context.fillText(
       this.isSelected ? "RIG 01 // SELECTED" : "RIG 01 // CLICK TO SELECT",
       x + 24,
       y + 23,
     );
-    context.strokeStyle = "rgba(115, 153, 170, 0.24)";
+    context.strokeStyle = "rgba(146, 174, 255, 0.4)";
     context.beginPath();
     context.moveTo(x + 14, y + 37);
     context.lineTo(x + width - 14, y + 37);
@@ -435,7 +435,7 @@ export class Metronome {
 
     rows.forEach(({ label, value, y: rowY }) => {
       context.font = "8px 'DM Mono', monospace";
-      context.fillStyle = "rgba(127, 154, 168, 0.9)";
+      context.fillStyle = "rgba(182, 197, 238, 0.96)";
       context.textAlign = "left";
       context.fillText(label, x + 15, rowY);
       context.fillStyle = label === "WEIGHT POSITION" ? COLORS.cyan : COLORS.text;
@@ -446,10 +446,10 @@ export class Metronome {
     const meterX = x + 15;
     const meterY = y + height - 14;
     const meterWidth = width - 30;
-    context.fillStyle = "rgba(89, 119, 133, 0.38)";
+    context.fillStyle = "rgba(120, 147, 211, 0.48)";
     context.fillRect(meterX, meterY, meterWidth, 2);
-    context.fillStyle = COLORS.cyan;
-    context.shadowColor = COLORS.cyan;
+    context.fillStyle = COLORS.orange;
+    context.shadowColor = COLORS.orange;
     context.shadowBlur = 6;
     context.fillRect(meterX, meterY, meterWidth * (this.weightPositionPercent / 100), 2);
     context.shadowBlur = 0;

@@ -3,16 +3,18 @@
   font-family: "Space Grotesk", "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --color-bg: #070d18;
-  --color-panel: #0b1421;
-  --color-panel-light: #101d2b;
-  --color-line: rgba(130, 176, 202, 0.16);
-  --color-text: #e2edf2;
-  --color-muted: #78909f;
-  --color-cyan: #62e5ee;
-  --color-blue: #428bff;
-  --color-violet: #9c7aff;
-  --color-green: #8be6bf;
+  --color-bg: #101a49;
+  --color-panel: #1a2a63;
+  --color-panel-light: #273d7b;
+  --color-line: rgba(136, 179, 255, 0.3);
+  --color-text: #f2f6ff;
+  --color-muted: #afc1ed;
+  --color-cyan: #5df5ff;
+  --color-blue: #4f80ff;
+  --color-violet: #a78aff;
+  --color-green: #b3ff68;
+  --color-orange: #ffae46;
+  --color-magenta: #ff73c8;
 }
 
 * {
@@ -31,8 +33,9 @@ body {
   margin: 0;
   color: var(--color-text);
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(32, 80, 115, 0.24), transparent 48%),
-    linear-gradient(155deg, #0a1220 0%, #070d18 58%, #090f19 100%);
+    radial-gradient(ellipse at 8% 18%, rgba(65, 103, 255, 0.27), transparent 35%),
+    radial-gradient(ellipse at 88% 24%, rgba(187, 91, 255, 0.18), transparent 32%),
+    linear-gradient(145deg, #1a2d70 0%, #111b4a 48%, #192252 100%);
 }
 
 body::before {
@@ -41,11 +44,11 @@ body::before {
   pointer-events: none;
   content: "";
   inset: 0;
-  opacity: 0.18;
-  background-image: linear-gradient(rgba(107, 154, 179, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(107, 154, 179, 0.05) 1px, transparent 1px);
+  opacity: 0.3;
+  background-image: linear-gradient(rgba(135, 182, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(135, 182, 255, 0.1) 1px, transparent 1px);
   background-size: 56px 56px;
-  mask-image: linear-gradient(to bottom, black, transparent 85%);
+  mask-image: linear-gradient(to bottom, black, transparent 95%);
 }
 
 button,
@@ -66,6 +69,7 @@ a {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--color-line);
+  background: linear-gradient(90deg, rgba(43, 69, 150, 0.08), rgba(38, 63, 139, 0.28), rgba(91, 59, 163, 0.08));
   font-family: "DM Mono", monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -97,7 +101,7 @@ a {
 }
 
 .brand-name {
-  color: #a7bac5;
+  color: #c4d2ff;
 }
 
 .brand-name strong {
@@ -110,7 +114,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: #9ab0bb;
+  color: #d3ddff;
 }
 
 .status-light,
@@ -120,10 +124,18 @@ a {
   border-radius: 50%;
   background: var(--color-green);
   box-shadow: 0 0 10px rgba(139, 230, 191, 0.7);
+  animation: signal-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes signal-pulse {
+  50% {
+    opacity: 0.58;
+    transform: scale(0.82);
+  }
 }
 
 .topbar-index {
-  color: var(--color-muted);
+  color: #bdcaff;
 }
 
 .topbar-index span {
@@ -149,6 +161,7 @@ a {
   font-family: "DM Mono", monospace;
   font-size: 9px;
   letter-spacing: 0.2em;
+  text-shadow: 0 0 18px rgba(93, 245, 255, 0.28);
 }
 
 h1 {
@@ -159,7 +172,7 @@ h1 {
 }
 
 h1 span {
-  color: #8195a3;
+  color: #b5c3f0;
   font-weight: 400;
 }
 
@@ -187,9 +200,10 @@ h1 span {
 .canvas-frame {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(113, 158, 185, 0.28);
-  background: #070d18;
-  box-shadow: 0 26px 90px rgba(0, 0, 0, 0.42), 0 0 50px rgba(40, 116, 160, 0.08);
+  border: 1px solid rgba(131, 171, 255, 0.64);
+  border-radius: 18px;
+  background: #142356;
+  box-shadow: 0 24px 70px rgba(4, 8, 39, 0.42), 0 0 50px rgba(67, 117, 255, 0.23);
 }
 
 .canvas-frame::before,
@@ -215,7 +229,7 @@ h1 span {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  background: #070d18;
+  background: #142356;
   cursor: default;
   touch-action: none;
 }
@@ -275,19 +289,20 @@ h1 span {
   display: grid;
   gap: 4px;
   padding: 8px 10px;
-  border: 1px solid rgba(129, 175, 198, 0.14);
-  background: rgba(6, 14, 23, 0.68);
+  border: 1px solid rgba(136, 183, 255, 0.34);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(28, 48, 113, 0.94), rgba(30, 37, 91, 0.9));
   font-family: "DM Mono", monospace;
   font-size: 8px;
   letter-spacing: 0.12em;
 }
 
 .canvas-readout span {
-  color: #7d929e;
+  color: #b9c9f3;
 }
 
 .canvas-readout strong {
-  color: #c8dce2;
+  color: #ffffff;
   font-size: 10px;
   font-weight: 400;
 }
@@ -307,7 +322,7 @@ h1 span {
   justify-content: space-between;
   gap: 16px;
   padding-top: 15px;
-  color: #718692;
+  color: #b6c4ee;
   font-family: "DM Mono", monospace;
   font-size: 8px;
   letter-spacing: 0.13em;
@@ -331,8 +346,10 @@ h1 span {
 
 .key-hint {
   padding: 4px 6px;
-  border: 1px solid rgba(123, 158, 176, 0.24);
-  color: #a1b4bc;
+  border: 1px solid rgba(137, 182, 255, 0.44);
+  border-radius: 6px;
+  background: rgba(60, 84, 175, 0.45);
+  color: #e3eaff;
   font-size: 7px;
 }
 
@@ -394,4 +411,66 @@ h1 span {
   *::after {
     scroll-behavior: auto !important;
   }
+
+  .status-light,
+  .phase-dot {
+    animation: none;
+  }
+}
+
+.game-button,
+.menu-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 18px;
+  border: 1px solid rgba(142, 194, 255, 0.58);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #426df0, #6c55db);
+  color: #fff;
+  font: 600 13px "Space Grotesk", sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(36, 67, 177, 0.3);
+  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+}
+
+.game-button:hover,
+.menu-button:hover {
+  filter: brightness(1.16);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(68, 112, 255, 0.38);
+}
+
+.game-button:active,
+.menu-button:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.game-button:focus-visible,
+.menu-button:focus-visible {
+  outline: 3px solid var(--color-cyan);
+  outline-offset: 3px;
+}
+
+.game-button:disabled,
+.menu-button:disabled {
+  filter: grayscale(0.65);
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.game-button--warm {
+  border-color: rgba(255, 223, 145, 0.8);
+  background: linear-gradient(135deg, #ffb84c, #ff7b55);
+  color: #321b34;
+}
+
+.game-button--quiet {
+  background: rgba(48, 69, 145, 0.62);
+  box-shadow: none;
 }
