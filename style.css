@@ -629,6 +629,7 @@ a {
 
 .result-stats {
   display: flex;
+  flex-wrap: wrap;
   gap: 30px;
   margin-top: 24px;
   padding: 18px;

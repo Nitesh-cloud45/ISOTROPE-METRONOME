@@ -67,6 +67,30 @@ let animationFrameId = null;
 let inputController = null;
 let gameUI = null;
 
+function drawFinalReactorSequence(context, timeSeconds) {
+  if (
+    gameSession.currentLevelId !== 2 ||
+    gameSession.chamberIndex !== 3 ||
+    !platformManager.routeOpen
+  ) {
+    return;
+  }
+  context.save();
+  context.globalCompositeOperation = "lighter";
+  context.strokeStyle = "rgba(179,255,104,0.88)";
+  context.lineWidth = 3;
+  context.shadowColor = "#b3ff68";
+  context.shadowBlur = 24;
+  for (let ring = 0; ring < 4; ring += 1) {
+    const progress = (timeSeconds * (0.35 + ring * 0.08) + ring * 0.18) % 1;
+    context.globalAlpha = 1 - progress;
+    context.beginPath();
+    context.arc(CANVAS.width / 2, 310, 85 + progress * 150, 0, Math.PI * 2);
+    context.stroke();
+  }
+  context.restore();
+}
+
 function renderGameScene() {
   const level = getLevel(gameSession.currentLevelId);
   const chamberId =
@@ -81,6 +105,7 @@ function renderGameScene() {
     hazardSystem.draw(context);
   }
   metronome.draw(context);
+  drawFinalReactorSequence(context, gameSession.elapsedSeconds);
   const platformCount = platformManager.platforms.length;
   const synchronizedCount = platformManager.synchronizedCount;
   const routeStatus = platformManager.routeOpen
