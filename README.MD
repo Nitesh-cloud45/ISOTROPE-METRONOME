@@ -21,6 +21,10 @@
 
 The pendulum uses a damped, small-angle simple-pendulum model. The slider's distance from the pivot to the weight's center of mass is the effective pendulum length `L`; the arm is treated as light relative to the weight. Its displayed natural period is `T = 2π√(L/g)`, using `g = 9.81 m/s²` and converting canvas pixels to meters with the configured pixel scale. Thus, moving the weight farther from the pivot increases the period and lowers the cadence (`60/T` cycles per minute). Angular motion uses fixed 1/120-second integration steps for stable, frame-rate-independent updates. Drag the glowing weight along the arm to adjust its position within the marked travel range.
 
+## Platform synchronization
+
+Each sector defines one or more target cadences and an allowed tolerance. Platforms are mechanically geared to a shared 22-cycle/minute reference, so each output cadence is the metronome cadence multiplied by that platform's target-to-reference ratio. A platform enters **ALIGNING** inside its tolerance and becomes **SYNCED** after remaining there for 0.75 seconds; leaving the tolerance resets it. The route indicator activates only when every platform is synchronized.
+
 ## Technology
 
 - HTML5 Canvas 2D

@@ -4,6 +4,7 @@ import { attachInput } from "./input.js";
 import { Metronome } from "./metronome.js";
 import { GAME_STATES, GameStateManager } from "./gameState.js";
 import { getLevel } from "./levels.js";
+import { drawPlatforms, PlatformManager } from "./platforms.js";
 import { ProgressStore } from "./progress.js";
 import { AudioManager } from "./audio.js";
 import { GameUI } from "./ui.js";
@@ -38,6 +39,7 @@ const gameSession = {
   accuracy: 100,
 };
 const metronome = new Metronome();
+const platformManager = new PlatformManager(getLevel(gameSession.currentLevelId));
 const statusElement = document.getElementById("gameStatus");
 const statusTextElement = document.getElementById("gameStatusText");
 const titleElement = document.getElementById("levelTitle");
@@ -56,13 +58,33 @@ let gameUI = null;
 
 function renderGameScene() {
   drawEnvironment(context, gameSession.elapsedSeconds);
+  drawPlatforms(context, platformManager, gameSession.elapsedSeconds);
   metronome.draw(context);
+  const platformCount = platformManager.platforms.length;
+  const synchronizedCount = platformManager.synchronizedCount;
+  const routeStatus = platformManager.routeOpen ? "The exit route is active." : "The exit route is locked.";
+  const platformReadout = platformManager.platforms
+    .map(
+      (platform) =>
+        `Platform ${platform.id} ${platform.status.toLowerCase()}, ${platform.currentCadence.toFixed(1)} of ${platform.targetCadence.toFixed(1)} cycles per minute`,
+    )
+    .join(". ");
+  if (objectiveElement) {
+    objectiveElement.textContent = platformManager.routeOpen
+      ? `All ${platformCount} platform cadences are synchronized. The route is open.`
+      : `Synchronize the platform cadences to open the route (${synchronizedCount}/${platformCount} confirmed).`;
+  }
+  if (stateManager.state === GAME_STATES.PLAYING && statusTextElement) {
+    statusTextElement.textContent = platformManager.routeOpen
+      ? "ROUTE OPEN"
+      : `PLATFORMS ${synchronizedCount}/${platformCount}`;
+  }
   const selectionStatus = metronome.isSelected ? "selected" : "not selected";
   const pauseStatus =
     stateManager.state === GAME_STATES.PAUSED ? "Experiment paused." : "Experiment active.";
   canvas.setAttribute(
     "aria-label",
-    `Cyclotron laboratory. Metronome rig ${selectionStatus}. Weight position ${metronome.weightPositionPercent.toFixed(0)} percent. Oscillation period ${metronome.periodSeconds.toFixed(2)} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute. ${pauseStatus}`,
+    `Cyclotron laboratory. Metronome rig ${selectionStatus}. Weight position ${metronome.weightPositionPercent.toFixed(0)} percent. Oscillation period ${metronome.periodSeconds.toFixed(2)} seconds. Cadence ${metronome.cadencePerMinute.toFixed(1)} cycles per minute. ${platformReadout}. ${routeStatus} ${pauseStatus}`,
   );
 }
 
@@ -154,6 +176,8 @@ function startLevel(levelId) {
   gameSession.elapsedSeconds = 0;
   gameSession.tutorialMode = "briefing";
   metronome.reset();
+  platformManager.setLevel(level);
+  platformManager.update(0, metronome.cadencePerMinute);
   audioManager.startMusic();
   audioManager.playEffect("confirm");
   transition(GAME_STATES.TUTORIAL);
@@ -162,6 +186,8 @@ function startLevel(levelId) {
 function restartLevel() {
   gameSession.elapsedSeconds = 0;
   metronome.reset();
+  platformManager.setLevel(getLevel(gameSession.currentLevelId));
+  platformManager.update(0, metronome.cadencePerMinute);
   transition(GAME_STATES.PLAYING);
 }
 
@@ -295,6 +321,7 @@ document.addEventListener("fullscreenchange", () => {
 function simulate(deltaSeconds) {
   inputController.update(deltaSeconds);
   metronome.update(deltaSeconds);
+  platformManager.update(deltaSeconds, metronome.cadencePerMinute);
 }
 
 function advanceGame(deltaSeconds) {
