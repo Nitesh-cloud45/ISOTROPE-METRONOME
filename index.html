@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Isotope Metronome — a half-life metronome puzzle game set inside a cyclotron containment facility."
+    />
+    <meta name="theme-color" content="#070d18" />
+    <title>Isotope Metronome</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="assets/js/main.js"></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar" aria-label="Facility status">
+        <a class="brand" href="./" aria-label="Isotope Metronome home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span class="brand-name">ISOTOPE <strong>METRONOME</strong></span>
+        </a>
+        <div class="facility-status">
+          <span class="status-light" aria-hidden="true"></span>
+          <span>CONTAINMENT ONLINE</span>
+        </div>
+        <div class="topbar-index">FACILITY 07 <span>/</span> CYCLOTRON LAB</div>
+      </header>
+
+      <section class="game-interface" aria-label="Isotope Metronome game">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">HALF-LIFE SYNCHRONIZATION PROTOCOL</p>
+            <h1>Containment <span>chamber</span></h1>
+          </div>
+          <div class="phase-badge">
+            <span class="phase-dot" aria-hidden="true"></span>
+            <span>ENVIRONMENTAL SYSTEMS <b>ACTIVE</b></span>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <div class="frame-corner frame-corner--tl" aria-hidden="true"></div>
+          <div class="frame-corner frame-corner--tr" aria-hidden="true"></div>
+          <div class="frame-corner frame-corner--bl" aria-hidden="true"></div>
+          <div class="frame-corner frame-corner--br" aria-hidden="true"></div>
+          <canvas
+            id="gameCanvas"
+            width="1280"
+            height="720"
+            aria-label="Animated view of a futuristic cyclotron containment laboratory"
+            role="img"
+          >
+            Your browser does not support the HTML canvas element.
+          </canvas>
+          <div class="canvas-readout canvas-readout--left" aria-hidden="true">
+            <span>SECTOR</span><strong>07-A</strong>
+          </div>
+          <div class="canvas-readout canvas-readout--right" aria-hidden="true">
+            <span>CORE TEMP</span><strong>−196.4°C</strong>
+          </div>
+        </div>
+
+        <footer class="bottom-bar">
+          <p>EXPERIMENTAL CHAMBER <span>·</span> PARTICLE ACCELERATOR ARRAY</p>
+          <p class="controls-note"><span class="key-hint">SYSTEM</span> GAMEPLAY CONTROLS PLANNED</p>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>
