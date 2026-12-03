@@ -284,6 +284,9 @@ export class GameUI {
 
   levelComplete(model) {
     if (model.levelId === 5) {
+      const campaignCompleted = LEVELS.every((level) =>
+        model.progress.completedLevels.includes(level.id),
+      );
       const campaignLevels = LEVELS.map((level) => {
         const completed = model.progress.completedLevels.includes(level.id);
         const levelTime = formatTime(model.progress.bestTimes[level.id]);
@@ -302,8 +305,8 @@ export class GameUI {
         )
         .join("");
       return `<section class="screen-card result-card campaign-result" role="dialog" aria-modal="true" aria-labelledby="complete-title">
-        <p class="screen-eyebrow text-lime">ISOTOPE METRONOME</p><h1 id="complete-title">CAMPAIGN COMPLETE</h1>
-        <p>All five sectors are stabilized. The cyclotron is secure and the final singularity is contained.</p>
+        <p class="screen-eyebrow text-lime">${campaignCompleted ? "ISOTOPE METRONOME" : "FINAL SECTOR CLEAR"}</p><h1 id="complete-title">${campaignCompleted ? "CAMPAIGN COMPLETE" : "SECTOR 05 COMPLETE"}</h1>
+        <p>${campaignCompleted ? "All five sectors are stabilized. The cyclotron is secure and the final singularity is contained." : "The final sector is clear. Complete every earlier sector to stabilize the full campaign."}</p>
         <div class="campaign-level-list" aria-label="Campaign completion status">${campaignLevels}</div>
         <div class="result-stats">
           <div><span>FINAL SECTOR TIME</span><b>${formatTime(model.completionTime)}</b></div>
